@@ -7,7 +7,7 @@ done
 build() {
   cmake -S $1 -B $1/build -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake \
-    -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29 \
+    -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-33 \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/tmp/gpu "${@:2}"
   cmake --build $1/build
   cmake --install $1/build

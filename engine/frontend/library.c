@@ -190,7 +190,7 @@ static Entry *add(const char *path)
 // mean nothing to the app), forward slashes, no trailing slash.
 static void normalize(const char *in, char *out, size_t n)
 {
-    char abs[LIB_PATH_MAX];
+    char abs[4096];
     const char *p = in ? in : "";
 #ifdef _WIN32
     if (*p && GetFullPathNameA(p, (DWORD)sizeof abs, abs, NULL) > 0) p = abs;

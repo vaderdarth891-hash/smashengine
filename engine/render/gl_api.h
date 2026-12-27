@@ -8,6 +8,7 @@
 
 #if defined(__ANDROID__)
 #include <GLES3/gl32.h>
+#include "gl_android.h"
 #define GFX_GLSL_PRELUDE "#version 300 es\nprecision highp float;\nprecision highp int;\n"
 #define SM_GL_DIRECT 1
 #elif defined(__APPLE__)

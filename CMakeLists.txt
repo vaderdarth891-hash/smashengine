@@ -994,7 +994,12 @@ if(SM_FRONTEND)
     list(PREPEND CMAKE_PREFIX_PATH "${SM_SDL3_DIR}")
   endif()
   find_package(SDL3 CONFIG REQUIRED)
-  find_package(OpenGL REQUIRED)
+  if(ANDROID)
+    add_library(OpenGL::GL INTERFACE IMPORTED)
+    target_link_libraries(OpenGL::GL INTERFACE GLESv3)
+  else()
+    find_package(OpenGL REQUIRED)
+  endif()
 
   # The SDL_GPU backend (docs/sdl_gpu_port.md, FRONTEND §3.4 "SDL_GPU"): the GLSL -> SPIR-V -> MSL shader chain needs glslang
   # (C API), SPIRV-Cross (C API) and SPIRV-Tools' optimizer, from Homebrew on the Mac (override the cached variables for another

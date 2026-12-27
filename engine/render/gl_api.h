@@ -6,7 +6,11 @@
 // ∩ GLES 3.0 intersection (slosh src/gfx.c), which keeps a GLES port open.
 #pragma once
 
-#if defined(__APPLE__)
+#if defined(__ANDROID__)
+#include <GLES3/gl32.h>
+#define GFX_GLSL_PRELUDE "#version 300 es\nprecision highp float;\nprecision highp int;\n"
+#define SM_GL_DIRECT 1
+#elif defined(__APPLE__)
 #define GL_SILENCE_DEPRECATION 1
 #include <OpenGL/gl3.h>
 #define GFX_GLSL_PRELUDE "#version 330 core\n"

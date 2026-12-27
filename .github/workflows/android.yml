@@ -25,6 +25,6 @@ jobs:
           -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake
           -DANDROID_ABI=arm64-v8a
           -DANDROID_PLATFORM=android-29
-          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_BUILD_TYPE=Release -DSM_FRONTEND=ON -DSM_DEV_TOOLS=OFF -DSM_IMGUI_DIR= -DSM_SDL3_DIR=/tmp/sdl3 -DSDL3_DIR=/tmp/sdl3/lib/cmake/SDL3 -DSM_GPU_PREFIX=/tmp/gpu -DSM_GPU=ON
       - name: Build game rules
-        run: cmake --build build --target smcore ssb64 melee brawl ultimate smsession -- -k 0
+        run: cmake --build build --target smrender smfrontend -- -k 0

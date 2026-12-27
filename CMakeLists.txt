@@ -1095,7 +1095,12 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
   else()
     list(FILTER SMAPP_SOURCES EXCLUDE REGEX "${SM_DEV_APP_REGEX}")
   endif()
-  add_executable(smashengine ${SMAPP_SOURCES})
+  if(ANDROID)
+    add_library(smashengine SHARED ${SMAPP_SOURCES})
+    set_target_properties(smashengine PROPERTIES OUTPUT_NAME main)
+  else()
+    add_executable(smashengine ${SMAPP_SOURCES})
+  endif()
   target_include_directories(smashengine PRIVATE engine/frontend/app engine/frontend/app/css engine/frontend/ui)
   target_link_libraries(smashengine PRIVATE smfrontend smrender gameaudio meleefx brawlfx ultimatefx sm4shfx ssb64fx smuisound)
   # Playtest notes (app/notes.h, docs/PLAYTEST.md "Voice notes"): every local match recorded into the cache, push-to-talk

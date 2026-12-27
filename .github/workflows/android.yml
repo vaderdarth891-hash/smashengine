@@ -2,7 +2,6 @@ name: Android arm64
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/android.yml']
 jobs:
   core:
     runs-on: ubuntu-latest

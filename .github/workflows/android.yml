@@ -16,4 +16,4 @@ jobs:
           -DANDROID_PLATFORM=android-29
           -DCMAKE_BUILD_TYPE=Release
       - name: Build core
-        run: cmake --build build --target smcore -- -k 0
+        run: cmake --build build --target smcore ssb64 melee brawl ultimate smsession -- -k 0

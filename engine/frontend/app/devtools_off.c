@@ -126,3 +126,11 @@ void stagecycle_camera(const StageCycleFrame *f, f32 sc, CameraPersp *cp) { (voi
 bool stagecycle_capture_begin(void) { return false; }
 void stagecycle_capture_end(void) {}
 bool stagecycle_composite(f32 t, u32 w, u32 h) { (void)t, (void)w, (void)h; return false; }
+
+// Android: no Dear ImGui, so no inspector
+#include "imgui_ui.h"
+#include "labpanel.h"
+void labpanel_select_tab(const char *name) { (void)name; }
+void imgui_ui_frame(const FSession *s, const PadFrame *last_input, InspectorCtl *ctl, struct Shell *shell) {
+    (void)s, (void)last_input, (void)ctl, (void)shell;
+}

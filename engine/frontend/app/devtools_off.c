@@ -134,3 +134,17 @@ void labpanel_select_tab(const char *name) { (void)name; }
 void imgui_ui_frame(const FSession *s, const PadFrame *last_input, InspectorCtl *ctl, struct Shell *shell) {
     (void)s, (void)last_input, (void)ctl, (void)shell;
 }
+
+#ifdef __ANDROID__
+#include <sys/stat.h>
+#include <unistd.h>
+__attribute__((constructor)) static void android_setup(void) {
+    const char *dir = "/data/data/org.smashengine.android/files";
+    mkdir(dir, 0700);
+    chdir(dir);
+    setenv("HOME", dir, 1);
+    freopen("stderr.txt", "w", stderr);
+    setvbuf(stderr, NULL, _IONBF, 0);
+    dup2(fileno(stderr), 1);
+}
+#endif

@@ -15,6 +15,7 @@ public class LogActivity extends Activity {
             BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
             for (String l; (l = r.readLine()) != null; ) s.append(l).append('\n');
         } catch (Exception e) { s.append(e); }
+        try (BufferedReader f = new BufferedReader(new FileReader(new File(getFilesDir(), "stderr.txt")))) { s.append("--- game output ---").append(System.lineSeparator()); for (String l; (l = f.readLine()) != null; ) s.append(l).append(System.lineSeparator()); } catch (Exception e) { s.append(e); }
         final String log = s.toString();
         Button copy = new Button(this);
         copy.setText("Copy log");

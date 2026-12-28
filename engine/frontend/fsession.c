@@ -282,7 +282,9 @@ static s32 vanilla_costumes(s32 game, s32 kind, const char *name)
         if (k) n = k;
         break;
     }
-    case MGAME_SSB64: if (kind == 0) n = 5; break;   // Mario: team-only green
+    case MGAME_SSB64:   // with the team and COM colours: Mario, DK, Samus, Yoshi, Falcon, Kirby
+        n = kind == 6 || kind == 7 ? 6 : kind == 0 || kind == 2 || kind == 3 || kind == 8 ? 5 : 4;
+        break;
     default: break;
     }
     return n < 1 ? 1 : n > SESSION_MAX_COSTUMES ? SESSION_MAX_COSTUMES : n;

@@ -26,7 +26,7 @@ cat > apk/AndroidManifest.xml << 'XML'
   </application>
 </manifest>
 XML
-javac --release 11 -classpath $JAR -d apk/classes /tmp/SDL/android-project/app/src/main/java/org/libsdl/app/*.java .github/LogActivity.java .github/GameActivity.java .github/TouchControls.java
+javac --release 11 -classpath $JAR -d apk/classes /tmp/SDL/android-project/app/src/main/java/org/libsdl/app/*.java .github/LogActivity.java .github/GameActivity.java .github/TouchControls.java .github/SmashPad.java
 $BT/d8 --min-api 33 --lib $JAR --output apk $(find apk/classes -name '*.class')
 $BT/aapt2 link -o apk/u.apk -I $JAR --manifest apk/AndroidManifest.xml --min-sdk-version 33 --target-sdk-version 34
 (cd apk && zip -qr u.apk classes.dex lib)

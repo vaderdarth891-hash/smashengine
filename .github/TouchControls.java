@@ -64,11 +64,7 @@ class TouchControls {
             float r = getWidth() / 2f;
             kx = up ? 0 : Math.max(-1, Math.min(1, (e.getX() - r) / r));
             ky = up ? 0 : Math.max(-1, Math.min(1, (e.getY() - r) / r));
-            boolean[] want = { kx < -0.35f, kx > 0.35f, ky < -0.35f, ky > 0.35f };
-            for (int i = 0; i < 4; i++) if (want[i] != down[i]) {
-                down[i] = want[i];
-                if (want[i]) SDLActivity.onNativeKeyDown(codes[i]); else SDLActivity.onNativeKeyUp(codes[i]);
-            }
+            org.libsdl.app.SmashPad.stick(kx, ky);
             invalidate();
             return true;
         }

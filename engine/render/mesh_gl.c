@@ -2283,8 +2283,10 @@ static GLenum gl_bf(u8 f, GLenum dflt)
     }
 }
 
+#include "depthcheck.h"
 static void set_state(const RmDraw *d, const MeshView *v)
 {
+    DEPTHCHECK(d, v);
     if (!v->no_depth && g_msh.capture != MESH_CAPTURE_WIRE_XRAY && (d->flags & RM_ZTEST)) glEnable(GL_DEPTH_TEST);
     else glDisable(GL_DEPTH_TEST);
     glDepthFunc(g_msh.depth_behind ? GL_GEQUAL : GL_LEQUAL);

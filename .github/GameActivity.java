@@ -19,7 +19,7 @@ public class GameActivity extends SDLActivity {
     // Bake once for each new game list (library.txt). The stamp is written first, so a crashing bake can't loop.
     private void bakeIfNeeded() {
         try {
-            File lib = new File(getFilesDir(), "library.txt"), stamp = new File(getFilesDir(), "baked.txt");
+            File lib = new File(getFilesDir(), "library.txt"), stamp = new File(getFilesDir(), "baked-all.txt");
             if (!lib.exists()) return;
             byte[] now = Files.readAllBytes(lib.toPath());
             if (stamp.exists() && java.util.Arrays.equals(now, Files.readAllBytes(stamp.toPath()))) return;

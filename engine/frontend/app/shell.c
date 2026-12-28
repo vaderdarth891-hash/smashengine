@@ -965,6 +965,9 @@ static bool library_panel(Shell *sh, const ShellSession *ss, UiDrawList *dl, UiR
         const u32 sc = state_color(e[i].state);
         uidl_rect(dl, x, y, cw, ch, C_PANEL);
         uidl_border_w(dl, x, y, cw, ch, C_FRAME, ART_T);   // (the buttons' edge colour, whatever the state)
+#ifdef __ANDROID__
+        if (shw_clicked(sh, (UiRect){ x, y, cw, ch })) SDL_SendAndroidMessage(0x8000, g);
+#endif
         shtxt(dl, x + pd, y + 3.0F, 2.8F, C_DIM, kInfo[g].year);   // (the medium says which game it is; the year is the only label)
         // The card's lines stack up from its foot (the formats, the file, then the state and what there is to say about it), so the media
         // gets all the room between the header and the stack: the import's progress and the messages show in the same place.

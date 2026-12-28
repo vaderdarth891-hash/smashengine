@@ -9,7 +9,7 @@ cat > apk/AndroidManifest.xml << 'XML'
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.smashengine.android" android:versionCode="1" android:versionName="0.1">
   <application android:label="smashengine" android:debuggable="true" android:extractNativeLibs="true">
-    <activity android:name="org.libsdl.app.SDLActivity" android:exported="true"
+    <activity android:name="org.smashengine.android.GameActivity" android:theme="@android:style/Theme.NoTitleBar.Fullscreen" android:exported="true"
         android:screenOrientation="sensorLandscape"
         android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode">
       <intent-filter>
@@ -23,19 +23,13 @@ cat > apk/AndroidManifest.xml << 'XML'
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
-    <activity android:name="org.smashengine.android.AddActivity" android:exported="true" android:label="smash add" android:taskAffinity="">
-      <intent-filter>
-        <action android:name="android.intent.action.MAIN"/>
-        <category android:name="android.intent.category.LAUNCHER"/>
-      </intent-filter>
-    </activity>
   </application>
 </manifest>
 XML
-javac --release 11 -classpath $JAR -d apk/classes /tmp/SDL/android-project/app/src/main/java/org/libsdl/app/*.java .github/LogActivity.java .github/AddActivity.java
+javac --release 11 -classpath $JAR -d apk/classes /tmp/SDL/android-project/app/src/main/java/org/libsdl/app/*.java .github/LogActivity.java .github/GameActivity.java
 $BT/d8 --min-api 33 --lib $JAR --output apk $(find apk/classes -name '*.class')
 $BT/aapt2 link -o apk/u.apk -I $JAR --manifest apk/AndroidManifest.xml --min-sdk-version 33 --target-sdk-version 34
 (cd apk && zip -qr u.apk classes.dex lib)
 $BT/zipalign -p 4 apk/u.apk smashengine.apk
-keytool -genkeypair -keystore apk/k.jks -storepass android -keypass android -alias a -keyalg RSA -validity 10000 -dname CN=debug
+[ -f apk/k.jks ] || keytool -genkeypair -keystore apk/k.jks -storepass android -keypass android -alias a -keyalg RSA -validity 10000 -dname CN=debug
 $BT/apksigner sign --ks apk/k.jks --ks-pass pass:android smashengine.apk

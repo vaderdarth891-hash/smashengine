@@ -8717,6 +8717,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     }
     if (SDL_getenv("SM_VPAD")) input_dev_vpad(SDL_getenv("SM_VPAD"), 1500);   // (dev: a scripted virtual gamepad, then quit: input.h)
     for (int attempt = 0;; attempt++) {   // (the default backend, SDL_GPU, may have no device here: then once more with GL)
+#ifdef __ANDROID__
+        SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+#endif
         gfx_pre_window_setup();
         SDL_WindowFlags wf = gfx_window_flags() | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (a->headless ? SDL_WINDOW_HIDDEN : 0);
         {

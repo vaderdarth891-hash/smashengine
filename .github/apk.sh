@@ -23,10 +23,16 @@ cat > apk/AndroidManifest.xml << 'XML'
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
+    <activity android:name="org.smashengine.android.AddActivity" android:exported="true" android:label="smash add" android:taskAffinity="">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
   </application>
 </manifest>
 XML
-javac --release 11 -classpath $JAR -d apk/classes /tmp/SDL/android-project/app/src/main/java/org/libsdl/app/*.java .github/LogActivity.java
+javac --release 11 -classpath $JAR -d apk/classes /tmp/SDL/android-project/app/src/main/java/org/libsdl/app/*.java .github/LogActivity.java .github/AddActivity.java
 $BT/d8 --min-api 33 --lib $JAR --output apk $(find apk/classes -name '*.class')
 $BT/aapt2 link -o apk/u.apk -I $JAR --manifest apk/AndroidManifest.xml --min-sdk-version 33 --target-sdk-version 34
 (cd apk && zip -qr u.apk classes.dex lib)

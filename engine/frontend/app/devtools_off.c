@@ -144,6 +144,7 @@ __attribute__((constructor)) static void android_setup(void) {
     mkdir(dir, 0700);
     chdir(dir);
     setenv("HOME", dir, 1);
+    setenv("SM_CACHE_DIR", "/data/data/org.smashengine.android/files/cache", 1);
     freopen("stderr.txt", "w", stderr);
     setvbuf(stderr, NULL, _IONBF, 0);
     dup2(fileno(stderr), 1);

@@ -740,7 +740,7 @@ static void dobj_part(Gbi *h, RmModel *rm, const StageDObj *d, const GbiMObj *mo
         }
         rm_part_end(rm, part);
         if (!zb)
-            for (u32 k = 0; k < rm->p[part].ndraws; k++) rm->d[rm->p[part].first_draw + k].flags &= ~(u32)(RM_ZTEST | RM_ZWRITE);
+            for (u32 k = 0; k < rm->p[part].ndraws; k++) rm->d[rm->p[part].first_draw + k].flags = (rm->d[rm->p[part].first_draw + k].flags & ~(u32)RM_ZWRITE) | RM_ZTEST;
         out[hd] = rm->p[part].ndraws ? (s32)part : -1;
     }
 }

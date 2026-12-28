@@ -31,6 +31,8 @@ public class LogActivity extends Activity {
             read(new InputStreamReader(new ProcessBuilder("logcat", "-d", "-t", "400").start().getInputStream()));
             lines.add("--- game output ---");
             read(new FileReader(new File(getFilesDir(), "stderr.txt")));
+            lines.add("--- bake output ---");
+            read(new FileReader(new File(getFilesDir(), "bake.txt")));
         } catch (Exception e) { lines.add(e.toString()); }
         EditText find = new EditText(this);
         find.setHint("Search");

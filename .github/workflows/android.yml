@@ -26,7 +26,7 @@ jobs:
           -DANDROID_PLATFORM=android-33
           -DCMAKE_BUILD_TYPE=Release -DSM_FRONTEND=ON -DSM_VIDEO=OFF -DSM_DEV_TOOLS=OFF -DSM_IMGUI_DIR= -DSM_SDL3_DIR=/tmp/sdl3 -DSDL3_DIR=/tmp/sdl3/lib/cmake/SDL3 -DSM_GPU_PREFIX=/tmp/gpu -DSM_GPU=ON
       - name: Build game rules
-        run: cmake --build build --target smashengine -- -k 0
+        run: cmake --build build --target smashengine portraitbake -- -k 0
       - uses: actions/cache@v4
         with:
           path: apk/k.jks

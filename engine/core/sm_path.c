@@ -75,6 +75,9 @@ bool sm_packaged(void)
 
 const char *sm_data_dir(void)
 {
+#ifdef __ANDROID__
+    return "/data/data/org.smashengine.android/files/data";   // unpacked from the APK (Assets.java)
+#endif
     static char dir[4200];
     if (packaged_data(dir, sizeof dir)) return dir;
     return SM_SOURCE_DIR "/data";

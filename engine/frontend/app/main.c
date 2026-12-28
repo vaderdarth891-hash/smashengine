@@ -8600,9 +8600,6 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     else if (a->win_pos) a->settings.fullscreen = false;    // (the same: a placed window is a window)
     if (a->music_norm_cli >= 0) a->settings.normalize_music = a->music_norm_cli != 0;   // (the same)
     if (a->portrait_style_cli >= 0) a->settings.portrait_style = a->portrait_style_cli;   // (the same)
-#ifdef __ANDROID__
-    a->settings.portrait_style = PORTRAIT_STYLE_OFFICIAL;
-#endif
     if (a->portrait_light_cli >= 0) a->settings.portrait_light = a->portrait_light_cli;
     if (a->portrait_size_cli) a->settings.portrait_size = a->portrait_size_cli, a->settings.portrait_size_from = 0;   // (the same)
     storage_init(&a->settings);   // (the portraits' size applied before gameprep and the select screen look a bake up: storage.h)

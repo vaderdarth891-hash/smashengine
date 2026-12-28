@@ -1421,9 +1421,15 @@ target_link_libraries(smrender PUBLIC smcore ssb64render meleerender brawlrender
     target_link_libraries(csspanelshot PRIVATE smfrontend smrender)
     # The baked portraits (prototype, research/ui/baked_portraits.md): every game's fighters baked from their models
     # into layers in the import cache, and the comparison sheets' pieces (engine/frontend/tools/portraitbake.c).
-    add_executable(portraitbake engine/frontend/tools/portraitbake.c engine/frontend/app/models.c engine/frontend/app/importer.c
+    set(SM_BAKE_SRC engine/frontend/tools/portraitbake.c engine/frontend/app/models.c engine/frontend/app/importer.c
                    engine/frontend/app/assetjobs.c engine/frontend/app/css/look.c engine/frontend/app/css/bg_params.c
                    engine/frontend/app/vicfx.c engine/frontend/app/vicfx_melee.c engine/frontend/app/progset.c)
+    if(ANDROID)   # its own library, run by BakeActivity in a second process
+      add_library(portraitbake SHARED ${SM_BAKE_SRC} engine/frontend/tools/android_bake.c)
+      set_source_files_properties(engine/frontend/tools/portraitbake.c PROPERTIES COMPILE_DEFINITIONS main=SDL_main)
+    else()
+      add_executable(portraitbake ${SM_BAKE_SRC})
+    endif()
     target_include_directories(portraitbake PRIVATE engine/frontend/app engine/frontend/app/css engine/frontend/ui)
     target_sources(portraitbake PRIVATE engine/frontend/app/vicfx_ult.c)   # (Ultimate's victory effects' backend and its effect layer)
     target_link_libraries(portraitbake PRIVATE ultimatefx)

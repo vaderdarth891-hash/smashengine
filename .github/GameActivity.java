@@ -11,6 +11,7 @@ import java.nio.file.*;
 
 public class GameActivity extends SDLActivity {
     @Override protected void onCreate(android.os.Bundle b) {
+        Assets.unpack(this, "data");
         super.onCreate(b);
         if (mLayout != null) TouchControls.attach(this, mLayout);
     }

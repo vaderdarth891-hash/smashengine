@@ -117,6 +117,14 @@ static void touch(Entry *e)
     L.rev++;
 }
 
+// An unverified version put in play: one the player accepted, or Ultimate's, which is always tried (its card warns). Ultimate's
+// checks past detection refuse what doesn't fit: a kind table other than 13.0.2's leaves it out of the content
+// (fsession.c), a moved exefs table is refused by its CRC (ult_exefs.c), and a copy whose fighters don't load is never READY.
+static bool use_unverified(bool accepted, const LibDetect *d)
+{
+    return d->overridable && d->status == LIB_UNSUPPORTED && (accepted || d->game == MGAME_ULTIMATE);
+}
+
 static void apply_detect(Entry *e, const LibDetect *d)
 {
     LibrarySource *p = &e->pub;
@@ -125,7 +133,8 @@ static void apply_detect(Entry *e, const LibDetect *d)
     p->game = d->status == LIB_MISSING && e->known_game >= 0 ? e->known_game : d->game;
     p->status = d->status;
     p->overridable = d->overridable;
-    if (p->accepted && d->overridable && d->status == LIB_UNSUPPORTED) p->status = LIB_OK;
+    p->unverified = use_unverified(p->accepted, d);
+    if (p->unverified) p->status = LIB_OK;
     snprintf(p->title, sizeof p->title, "%s", d->title);
     snprintf(p->version, sizeof p->version, "%s", d->version);
     snprintf(p->format, sizeof p->format, "%s", d->format);
@@ -136,8 +145,9 @@ static void apply_detect(Entry *e, const LibDetect *d)
         while (b > p->path && b[-1] != '/' && b[-1] != '\\') b--;
         snprintf(p->hint, sizeof p->hint, "%s isn't there: connect its drive (it's found again by itself) or drop it here", *b ? b : p->path);
     }
-    if (p->accepted && p->status == LIB_OK && d->status == LIB_UNSUPPORTED)
-        snprintf(p->hint, sizeof p->hint, "accepted although unverified: it may behave differently or fail to load");
+    if (p->unverified)
+        snprintf(p->hint, sizeof p->hint, "%s: it may behave differently or fail to load%s", p->accepted ? "accepted although unverified" : "tried although unverified",
+                 d->game == MGAME_ULTIMATE ? " (the verified version is 13.0.2)" : "");
     snprintf(e->open_path, sizeof e->open_path, "%s", d->open_path);
     e->fingerprint = d->fingerprint;
     p->progress = 1.0F;
@@ -258,7 +268,7 @@ void library_init(const char *list_path, const Manifest *m)
         library_detect(e->pub.path, &d);
         ImportRecord *r = importreport_end();
         apply_detect(e, &d);
-        bool accepted = e->pub.accepted && d.overridable && d.status == LIB_UNSUPPORTED;
+        bool accepted = use_unverified(e->pub.accepted, &d);
         if (r && d.status != LIB_OK && d.status != LIB_MISSING && importreport_mode() >= 0) {
             ImportOutcome o = { .kind = accepted ? IREP_ACCEPTED : IREP_FAILED, .game = d.game, .status = kLibraryStatusNames[d.status],
                                 .title = d.title, .version = d.version, .format = d.format, .message = d.message, .hint = d.hint,
@@ -577,7 +587,7 @@ static void job_run(LibraryJob *j)
     library_detect(j->path, &j->det);
     j->game = j->det.game;
     j->status = j->det.status;
-    bool usable = j->det.status == LIB_OK || (j->accepted && j->det.overridable && j->det.status == LIB_UNSUPPORTED);
+    bool usable = j->det.status == LIB_OK || use_unverified(j->accepted, &j->det);
     if (!usable || j->game < 0) return;
     lock();
     Entry *e = by_id(j->id);
@@ -636,7 +646,7 @@ static void job_report(LibraryJob *j, const ImportRecord *r)
     s32 mode = importreport_mode();
     const LibDetect *d = &j->det;
     if (!r || mode < 0 || d->status == LIB_MISSING || (j->from_scan && d->game < 0)) return;
-    bool usable = d->status == LIB_OK || (j->accepted && d->overridable && d->status == LIB_UNSUPPORTED);
+    bool usable = d->status == LIB_OK || use_unverified(j->accepted, d);
     s32 nf = 0, na = 0;
     for (s32 i = 0; j->part && i < j->part->nroster; i++)
         if (j->part->roster[i].game == j->game) nf++, na += j->part->roster[i].avail;
@@ -681,7 +691,7 @@ void library_job_done(LibraryJob *j)
                 snprintf(e->pub.message, sizeof e->pub.message, "%s", j->err);
                 e->pub.progress = 1.0F;
                 e->pub.step[0] = 0;
-            } else if (j->status == LIB_OK || (j->accepted && j->det.overridable)) {
+            } else if (j->status == LIB_OK || use_unverified(j->accepted, &j->det)) {
                 e->pub.status = LIB_OK;
                 e->pub.progress = 1.0F;
                 e->pub.step[0] = 0;
@@ -800,7 +810,7 @@ static void to_entry(const Entry *e, LibraryEntry *o)
     o->game = p->game;
     o->id = p->id;
     o->progress = -1.0F;
-    o->overridable = p->overridable && !p->accepted;
+    o->overridable = p->overridable && !p->unverified;
     o->nfighters = p->nfighters, o->navailable = p->navailable;
     if (p->game >= 0) snprintf(o->title, sizeof o->title, "%s", kTitles[p->game]);
     else snprintf(o->title, sizeof o->title, "%s", p->title[0] ? p->title : "NOT A SMASH GAME");
@@ -826,7 +836,10 @@ static void to_entry(const Entry *e, LibraryEntry *o)
             }
         }
         if (o->state == LIB_READY && p->nfighters && p->navailable < p->nfighters)
-            snprintf(o->detail, sizeof o->detail, "%d of %d fighters in this copy", (int)p->navailable, (int)p->nfighters);
+            snprintf(o->detail, sizeof o->detail, "%d of %d fighters in this copy%s", (int)p->navailable, (int)p->nfighters,
+                     p->unverified ? " (an unverified version)" : "");
+        else if (o->state == LIB_READY && p->unverified)
+            snprintf(o->detail, sizeof o->detail, "an unverified version: it may play differently or fail to load");
         else if (o->state == LIB_FOUND) snprintf(o->detail, sizeof o->detail, "%s", p->active ? "not open in this run" : "standby: another copy is in use");
         break;
     case LIB_CHECKING:

@@ -10,7 +10,7 @@ Written 2026-12-23 (IMPORT-AUDIT). Claims: `ssb64.rom.us-crc`, `melee.disc.dol-c
 `ult.version.list`, `ult.lua.nro-source` (research/<game>/claims.toml).
 
 Status words: **supported** (detected and read), **named** (detected, refused with a message and a hint),
-**overridable** (refused by default; the player may accept it, `library_accept`), **not detected** (falls
+**overridable** (refused by default; a library.txt line `accept<TAB>path` accepts it, and Ultimate's is always tried, with a warning), **not detected** (falls
 through to "not a Smash game this engine knows").
 
 ## Summary
@@ -21,7 +21,7 @@ through to "not a Smash game this engine knows").
 | Melee | plain GameCube disc image (ISO / GCM, scrubbed or trimmed), GALE01 revision 2 with 1.02's main.dol | 1.00 / 1.01 (overridable); 1.02 with another main.dol (overridable, new); PAL, NTSC-J (named); CISO, WIA, RVZ (named, convert to ISO); GCZ (named, game unknown); NKit (named); an extracted Melee folder (named, new) | TGC, split images |
 | Brawl | an extracted game partition folder (`sys/boot.bin` + `files/`, at the top or under `DATA/`), RSBE01 revision 2 | revisions 0 / 1 (overridable); PAL, NTSC-J, Korea (named); disc images in ISO, WBFS, CISO, WIA, RVZ, NKit (named: the engine reads the folder) | split ISO / WBFS parts |
 | Smash 4 | a `.wua` archive; folders of extracted titles (`code/ content/ meta/`): an mlc01 tree, its `usr/title`, `<title id>_v<version>` folders, one title, or a folder of nothing but title folders under other names (new); base v16 + update v304 (1.1.7) + DLC | base only or an older update (needs update); EU / JP at v304 (overridable); WUD / WUX disc images (named); an installable title package, `title.tmd` + encrypted `.app` files (named, needs keys, new); an update or DLC title without its base game (named, new) | |
-| Ultimate | an extracted romfs (`data.arc`, or a folder holding it or `romfs/data.arc`) of the base game with the 13.0.2 update applied | another data.arc (overridable: other 13.0.x, older versions, a base-only romfs); NSP / NSZ, XCI / XCZ (named, needs keys) | NCA files (their headers are encrypted), a bare exefs folder |
+| Ultimate | an extracted romfs (`data.arc`, or a folder holding it or `romfs/data.arc`) of the base game with the 13.0.2 update applied | another data.arc (overridable, and tried with a warning: other 13.0.x, older versions, a base-only romfs; left out when its kind table or fighters don't fit); NSP / NSZ, XCI / XCZ (named, needs keys) | NCA files (their headers are encrypted), a bare exefs folder |
 
 ## SSB64 (N64)
 

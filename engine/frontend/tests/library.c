@@ -521,9 +521,10 @@ static void reports(void)
     library_wait_idle(10e3);
     CHECK(count_reports(NULL, 0) == 4, "the same failures again: %d reports", (int)count_reports(NULL, 0));
     library_shutdown();
-    // At the next start the saved list's refused sources keep the reports they have (none rewritten, none added).
+    // At the next start the saved list's refused sources keep the reports they have (none rewritten); the unknown Ultimate
+    // data.arc, which is tried although unverified, adds its "tried" report.
     library_init(lp, NULL);
-    CHECK(count_reports(NULL, 0) == 4, "the next start: %d reports", (int)count_reports(NULL, 0));
+    CHECK(count_reports(NULL, 0) == 5, "the next start: %d reports", (int)count_reports(NULL, 0));
     LibrarySource e0;
     CHECK(library_source_at(0, &e0) && e0.report[0], "a saved refused source names its report at start");
     library_shutdown();
@@ -543,6 +544,13 @@ static void reports(void)
               "wiiu117's error report:\n%s", t ? t : "");
         free(t);
     }
+    // A data.arc of an unknown Ultimate version is tried, not left waiting for an accept the player has no way to give
+    // (synthetic: its preparation or opening fails, so it ends as an error, never as an unverified copy left unused).
+    u32 uu = library_add(DIR "/romfs", err, sizeof err);
+    library_wait_idle(60e3);
+    LibrarySource eu;
+    CHECK(library_source_find(uu, &eu) && eu.status == LIB_ERROR, "an unknown Ultimate data.arc (synthetic) is tried: %s, '%s'",
+          kLibraryStatusNames[eu.status], eu.message);
     library_shutdown();
     remove(lp);
     // The report's app-log section holds this attempt's lines only (those written after the record began).

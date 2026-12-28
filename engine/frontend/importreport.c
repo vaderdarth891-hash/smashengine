@@ -224,7 +224,7 @@ static const char *meaning(const ImportOutcome *o)
 {
     switch (o->kind) {
     case IREP_ACCEPTED:
-        return "a version the engine hasn't verified, which the player accepted anyway: compare its checks with a working copy's "
+        return "a version the engine hasn't verified, tried anyway (the player accepted it, or Ultimate's, which is always tried): compare its checks with a working copy's "
                "report (SM_IMPORT_REPORT=all) to see what differs before adding it to the known copies";
     case IREP_PARTIAL:
         return "it opened, but some of it is left out (fighters or stages this copy lacks or that failed to read): the log lines "
@@ -256,7 +256,7 @@ static const char *meaning(const ImportOutcome *o)
 
 static const char *kind_word(ImportReportKind k)
 {
-    static const char *const w[] = { "failed", "accepted although unverified", "partly usable", "crashed", "ok" };
+    static const char *const w[] = { "failed", "unverified, tried anyway", "partly usable", "crashed", "ok" };
     return k <= IREP_OK ? w[k] : "?";
 }
 

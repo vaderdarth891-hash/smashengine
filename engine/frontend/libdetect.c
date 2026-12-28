@@ -567,7 +567,7 @@ static void detect_ult(const char *arc, LibDetect *d)
     else snprintf(d->message, sizeof d->message, "not Ultimate 13.0.2: this data.arc is another version, or a modified copy");
     snprintf(d->hint, sizeof d->hint,
              "the engine reads 13.0.2; 13.0.1 and 13.0.3-13.0.5 play the same (their updates changed amiibo and online play), "
-             "earlier versions don't: if this is 13.0.x, accept it");
+             "earlier versions don't: it is tried anyway, with a warning, and left out if its fighters don't load");
 }
 
 // An extracted disc folder: sys/boot.bin (game id, revision) and files/, here or under DATA/. Brawl is read

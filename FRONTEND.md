@@ -354,7 +354,7 @@ Models come from per-game importers (§3.5).
 - **Game library** (`engine/frontend/library.[ch]`, `libdetect.c`, `ultprep.[ch]`, `cxchg.[ch]`, `app/libjobs.[ch]`,
   `tools/smlibrary.c`). The backend of the shell's library panel (§3.10: drag a game in to import it). `library.h`
   has the shell's seam (`library_list`, `library_import`, `library_poll`, `LibraryEntry`: one entry per game, its
-  best source or a placeholder) and the backend (`LibrarySource`, `library_add`, `library_accept`, `library_remove`,
+  best source or a placeholder) and the backend (`LibrarySource`, `library_add`, `library_remove`,
   `library_fighters`, detection, jobs).
   - *Sources.* A persistent list of paths (`library.txt` in the per-user pref directory; everything detected again
     at start). One OK source per game is active; the library is `gamedata`'s default source when no flag (`--rom`,
@@ -365,7 +365,8 @@ Models come from per-game importers (§3.5).
     NKit) are named with a hint that the engine reads an extracted folder; Wii U disc images are named but not read
     (the engine reads a Cemu `.wua` or extracted title folders: base v16 alone says "needs update 1.1.7 (v304)", EU/JP
     overridable); Ultimate's data.arc or its romfs folder (fingerprints of known-good 13.0.x copies, then the exefs
-    build id; unknown is overridable); Switch packages are named as a form the engine doesn't read (it reads the
+    build id; an unknown one is tried anyway, its card warning "an unverified version", and the checks past detection
+    (the kind table, the fighters loading) leave it out if it doesn't fit); Switch packages are named as a form the engine doesn't read (it reads the
     user's already-extracted romfs). Every unusable source carries a message and a hint. A dropped folder that isn't
     a game is searched one level deep.
   - *Import jobs* run on the importer (`SM_LOCK_LIBRARY_JOBS`; `library_pump` publishes on the main thread): detect,
@@ -3543,7 +3544,7 @@ What the library accepts for each game, and the versions the engine supports: re
 When a game source fails to import, or imports only in part, the library writes a self-contained text report a developer can use
 to add support for that copy, without asking the player for anything but the file.
 - **When** (`library.c`): detection refuses a source; preparing or opening fails (`ultprep_run`, `gamedata_open_game`, Smash 4's
-  version gate); content leaves the game out; the player accepted an unverified copy (`library_accept`); fighters are missing;
+  version gate); content leaves the game out; an unverified copy was tried (an unknown Ultimate data.arc, or a source saved as `accept` in library.txt); fighters are missing;
   or a crash during an import (`importreport_install_crash_hook`). Not for a missing source. `$SM_IMPORT_REPORT=all` writes one
   for every import, `=off` none.
 - **Where:** `<cache>/import_reports/<YYYY-MM-DD>_<game key or unknown>_<8 hex>.txt`; the same source failing the same way

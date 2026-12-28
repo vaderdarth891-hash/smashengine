@@ -96,6 +96,7 @@ typedef struct LibrarySource {
     bool external;                // from the command line or an environment variable (not saved)
     bool accepted;                // the user accepted an unverified version (library_accept)
     bool overridable;             // library_accept would make it usable
+    bool unverified;              // in play although its version isn't verified (accepted, or Ultimate's: always tried, with a warning)
     char title[48];               // "Super Smash Bros. Melee"
     char version[48];             // "NTSC 1.02", "1.1.7 (v304)", "13.0.2", "US 1.0", "v0.9.6"
     char format[32];              // "ISO", "z64 ROM", "Cemu .wua", "data.arc", "folder"

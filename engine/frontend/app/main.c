@@ -200,6 +200,7 @@
 #include "models.h"
 #include "shaderjob.h"
 #include "gameprep.h"
+#include "ladder.h"
 #include "storage.h"
 #include "postfx.h"
 #include "perfgl.h"
@@ -3061,11 +3062,14 @@ static void net_tick(App *a)
 // The rhythm studio's fight preview: once its conductor has started, the match steps only to the song's clock (rfp_pump), never by the wall.
 static bool rfp_held(const App *a) { return a->rfp && a->rf && a->local && rhythmfight_running(a->rf); }
 
+static void ladder_frame(App *a);
+
 static void tick(App *a)
 {
     u64 t0 = SDL_GetTicksNS();
     if (a->np) net_tick(a);
     else if (a->local && !rfp_held(a)) local_tick(a);
+    ladder_frame(a);
     u64 ns = SDL_GetTicksNS() - t0;
     FSession *fs = app_session(a);
     stutter_phase(ST_TICK, ns);
@@ -4039,6 +4043,8 @@ static void night_flag(App *a)
     a->content.flags = (a->content.flags & ~(u32)SESSION_CONTENT_NIGHT) | (night ? (u32)SESSION_CONTENT_NIGHT : 0u);
 }
 
+static void session_stop(App *a, const char *msg);
+
 static bool session_start_local(App *a, char *err, size_t errlen)
 {
     if (a->local || a->np) return false;
@@ -4238,6 +4244,90 @@ static bool session_start_local(App *a, char *err, size_t errlen)
     }
     playtest_session_started(a);
     return true;
+}
+
+// --- 1P GAME (ladder.h) ------------------------------------------------------------------------
+
+typedef struct LadderFight { const char *stage; int n, kind[3], stocks; } LadderFight;
+static const LadderFight kLadder[] = {   // kinds: 0 Mario, 1 Fox, 2 DK, 3 Samus, 4 Luigi, 5 Link, 6 Yoshi, 8 Kirby, 9 Pikachu
+    { "HYRULE",     1, { 5 },       2 },
+    { "YOSHI",      3, { 6, 6, 6 }, 1 },
+    { "SECTOR Z",   1, { 1 },       2 },
+    { "MUSHROOM",   2, { 0, 4 },    2 },
+    { "SAFFRON",    1, { 9 },       2 },
+    { "JUNGLE",     1, { 2 },       2 },
+    { "DREAM LAND", 3, { 8, 8, 8 }, 1 },
+    { "ZEBES",      1, { 3 },       2 },
+};
+static struct { bool on, results, won; int step; } s_ladder;
+
+// The select screen's id for an SSB64 fighter kind.
+static const char *ladder_id(const SessionContent *c, int kind)
+{
+    for (s32 k = 0; k < c->ncells; k++) {
+        const s32 r = session_cell_entry(c, k, MGAME_SSB64);
+        if (r >= 0 && c->roster[r].kind == kind && c->cells[k].fighter >= 0) return c->manifest->f[c->cells[k].fighter].id;
+    }
+    return NULL;
+}
+
+// The current fight, started through the same path as --players / --cpus, whose settings are put back afterwards.
+static bool ladder_start(App *a, char *err, size_t errlen)
+{
+    const LadderFight *f = &kLadder[s_ladder.step];
+    const bool quick = a->quick, select = a->stage_select;
+    const s32 np = a->nplayers, level = a->cpu_level, stocks = a->stocks_arg, game = a->quick_game, sg = a->quick_stage_game;
+    const u32 lanes = a->cpu_lanes;
+    const char *stage = a->quick_stage_name;
+    bool ok = a->content.manifest != NULL && (a->content.games & (1u << MGAME_SSB64));
+    for (int i = 0; ok && i <= f->n; i++) {
+        const int kind = i ? f->kind[i - 1] : ladder_pick;
+        a->pl_game[i] = MGAME_SSB64;
+        const char *id = ladder_id(&a->content, kind);
+        snprintf(a->pl_fighter[i], sizeof a->pl_fighter[i], "%s", id ? id : "");
+        a->pl_hybrid[i][0] = 0;
+        a->pl_costume[i] = i == 0 ? 0 : (kind == ladder_pick ? i : (i - 1) % 4);
+        ok = id != NULL;
+    }
+    if (ok) {
+        a->quick = true, a->stage_select = false;
+        a->quick_game = a->quick_stage_game = MGAME_SSB64;
+        a->nplayers = f->n + 1;
+        a->cpu_lanes = ((1u << f->n) - 1u) << 1;
+        a->cpu_level = ladder_level;
+        a->stocks_arg = f->stocks;
+        a->quick_stage_name = f->stage;
+        ok = session_start_local(a, err, errlen);
+        if (!ok && a->local) session_stop(a, NULL);
+    } else {
+        snprintf(err, errlen, "1P GAME needs your Smash 64 ROM");
+    }
+    a->quick = quick, a->stage_select = select, a->nplayers = np, a->cpu_level = level, a->stocks_arg = stocks;
+    a->quick_game = game, a->quick_stage_game = sg, a->cpu_lanes = lanes, a->quick_stage_name = stage;
+    s_ladder.results = false;
+    return ok;
+}
+
+// Once a frame: when a fight's results are left, the next fight (or the same one again after a loss).
+static void ladder_frame(App *a)
+{
+    if (!s_ladder.on) return;
+    if (!a->local) { s_ladder.on = false; return; }   // (STOP GAME)
+    if (a->local->st.phase == SESSION_RESULTS) {
+        s_ladder.results = true, s_ladder.won = a->local->st.stats.winner == 0;
+        return;
+    }
+    if (!s_ladder.results) return;
+    if (s_ladder.won) s_ladder.step++;
+    session_stop(a, NULL);
+    if (s_ladder.step >= (int)SM_ARRAY_COUNT(kLadder)) {
+        s_ladder.on = false;
+        shell_message(&a->shell, "1P GAME CLEAR!");
+        return;
+    }
+    char err[256];
+    if (ladder_start(a, err, sizeof err)) shell_close(&a->shell);
+    else s_ladder.on = false, shell_message(&a->shell, err);
 }
 
 // Netplay, from the command line or the shell's online pages.
@@ -4597,7 +4687,14 @@ static bool shell_act(App *a, ShellAction act)
 {
     char err[256];
     switch (act) {
+    case SHELL_ACT_PLAY_1P:
+        themes_first(a, a->settings.theme[0] ? a->settings.theme : a->theme_cli);
+        s_ladder.on = true, s_ladder.step = 0;
+        if (ladder_start(a, err, sizeof err)) shell_close(&a->shell);
+        else s_ladder.on = false, shell_message(&a->shell, err);
+        break;
     case SHELL_ACT_PLAY_LOCAL: {
+        s_ladder.on = false;
         // (the room's background still being made ahead: the start waits for it, at most PLAY_HOLD_MS, so nothing comes in late over the hexes)
         static u64 hold_ns;
         if (!hold_ns) hold_ns = SDL_GetTicksNS();

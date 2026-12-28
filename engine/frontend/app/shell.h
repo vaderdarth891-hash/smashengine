@@ -38,6 +38,7 @@ typedef enum ShellScreen { SHELL_HOME, SHELL_DEVICE, SHELL_ONLINE, SHELL_SETTING
 typedef enum ShellAction {
     SHELL_ACT_NONE,
     SHELL_ACT_PLAY_LOCAL,   // start a local session
+    SHELL_ACT_PLAY_1P,      // start the 1P ladder (ladder.h)
     SHELL_ACT_CONNECT,      // start netplay with Shell.conn
     SHELL_ACT_RESUME,       // hide the shell over the running session
     SHELL_ACT_LEAVE,        // stop the local session / leave the room (or cancel a connection)

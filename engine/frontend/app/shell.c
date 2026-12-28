@@ -1,5 +1,6 @@
 // shell.c — the shell (see shell.h, FRONTEND §3.10). A local surface: immediate mode over the UI draw
 // list, retained state in Shell, LocalSettings edited in place (saved when a page closes).
+#include "ladder.h"
 #include "shell.h"
 
 #include <stdio.h>
@@ -1486,8 +1487,37 @@ static void side_fade_to(Shell *sh, UiDrawList *dl, s32 c0, s32 c1, s32 s0, s32 
     }
 }
 
+int ladder_pick, ladder_level = 3;
+static int s_local_menu;   // 0 the launch screen, 1 VS MODE / 1P GAME, 2 the 1P fighter pick
+
+static ShellAction local_menu(Shell *sh, UiDrawList *dl)
+{
+    static const char *const kNames[LADDER_FIGHTERS] = { "MARIO", "FOX", "DONKEY KONG", "SAMUS", "LUIGI", "LINK",
+                                                         "YOSHI", "FALCON", "KIRBY", "PIKACHU", "JIGGLYPUFF", "NESS" };
+    ShellAction act = SHELL_ACT_NONE;
+    const f32 bw = 96.0F, bh = 13.0F, gap = 4.0F, bx = 160.0F - bw * 0.5F;
+    if (s_local_menu == 1) {
+        if (button(sh, dl, (UiRect){ bx, 58.0F, bw, bh }, "VS MODE", true)) s_local_menu = 0, act = SHELL_ACT_PLAY_LOCAL;
+        if (button(sh, dl, (UiRect){ bx, 58.0F + bh + gap, bw, bh }, "1P GAME", true)) s_local_menu = 2;
+        if (button(sh, dl, (UiRect){ bx, 58.0F + 2.0F * (bh + gap), bw, bh }, "BACK", true)) s_local_menu = 0;
+        return act;
+    }
+    text_center(dl, 160.0F, 30.0F, 4.0F, C_DIM, "1P GAME: PICK YOUR FIGHTER");
+    for (int i = 0; i < LADDER_FIGHTERS; i++) {
+        const UiRect r = { 16.0F + (f32)(i % 4) * 73.0F, 44.0F + (f32)(i / 4) * (bh + gap), 69.0F, bh };
+        if (button(sh, dl, r, kNames[i], true)) ladder_pick = i, s_local_menu = 0, act = SHELL_ACT_PLAY_1P;
+    }
+    char lv[32];
+    snprintf(lv, sizeof lv, "CPU LEVEL %d", ladder_level);
+    if (button(sh, dl, (UiRect){ bx, 100.0F, bw, bh }, lv, true)) ladder_level = ladder_level % 9 + 1;
+    if (button(sh, dl, (UiRect){ bx, 100.0F + bh + gap, bw, bh }, "BACK", true)) s_local_menu = 1;
+    return act;
+}
+
 static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
 {
+    if (ss->running) s_local_menu = 0;
+    else if (s_local_menu) return local_menu(sh, dl);
     // The mockup's launch screen: no title (SMASHENGINE is a faint label in the corner), two buttons (PLAY LOCAL / PLAY LAN, or RESUME / STOP GAME
     // or LEAVE ROOM over a session), SETTINGS and QUIT, and the build in the bottom right corner. The devices,
     // volume, library and theme panels (devices_panel, audio_panel, library_panel, theme_cycler) are parked.
@@ -1543,7 +1573,7 @@ static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
         // checks it at launch, and the note would flicker)
         char prep[96];
         const bool preparing = SDL_GetTicks() >= 1000 && prep_note(prep, sizeof prep);
-        if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LOCAL", ss->can_play)) act = SHELL_ACT_PLAY_LOCAL;
+        if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LOCAL", ss->can_play)) s_local_menu = 1;
         if (preparing) text_fit(dl, bx + bw + 3.0F, y + (bh - 2.6F) * 0.5F, 312.0F - (bx + bw + 3.0F), 2.6F, C_DIM, prep);
         y += bh + gap;
         if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LAN", true)) shell_open(sh, SHELL_ONLINE);

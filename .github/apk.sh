@@ -24,14 +24,9 @@ cat > apk/AndroidManifest.xml << 'XML'
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
-    <activity android:name="org.smashengine.android.BakeActivity" android:exported="true" android:label="smash bake" android:process=":bake" android:taskAffinity=""
+    <activity android:name="org.smashengine.android.BakeActivity" android:exported="false" android:process=":bake"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen" android:screenOrientation="sensorLandscape"
-        android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode">
-      <intent-filter>
-        <action android:name="android.intent.action.MAIN"/>
-        <category android:name="android.intent.category.LAUNCHER"/>
-      </intent-filter>
-    </activity>
+        android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"/>
   </application>
 </manifest>
 XML

@@ -14,6 +14,18 @@ public class GameActivity extends SDLActivity {
         Assets.unpack(this, "data");
         super.onCreate(b);
         if (mLayout != null) TouchControls.attach(this, mLayout);
+        if (b == null) bakeIfNeeded();
+    }
+    // Bake once for each new game list (library.txt). The stamp is written first, so a crashing bake can't loop.
+    private void bakeIfNeeded() {
+        try {
+            File lib = new File(getFilesDir(), "library.txt"), stamp = new File(getFilesDir(), "baked.txt");
+            if (!lib.exists()) return;
+            byte[] now = Files.readAllBytes(lib.toPath());
+            if (stamp.exists() && java.util.Arrays.equals(now, Files.readAllBytes(stamp.toPath()))) return;
+            Files.write(stamp.toPath(), now);
+            startActivity(new Intent(this, BakeActivity.class));
+        } catch (IOException e) { toast(e.toString()); }
     }
     @Override protected boolean onUnhandledMessage(int command, Object param) {
         if (command != 0x8000) return false;

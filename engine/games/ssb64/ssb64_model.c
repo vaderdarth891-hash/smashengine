@@ -225,6 +225,16 @@ typedef struct SSB64FighterSrc {
 } SSB64FighterSrc;
 static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64FighterSrc *s, s32 costume, char *err, size_t errlen);
 
+// The order the colours are picked in -> the game files' costume frame (Link and Captain Falcon are rearranged).
+static s32 costume_frame(s32 kind, s32 costume)
+{
+    static const u8 kLink[4] = { 0, 2, 3, 1 };              // green, red, blue, purple
+    static const u8 kCaptain[6] = { 0, 4, 1, 3, 2, 5 };     // purple, grey, red, white, green, blue
+    if (kind == 5 && costume >= 0 && costume < 4) return kLink[costume];
+    if (kind == 7 && costume >= 0 && costume < 6) return kCaptain[costume];
+    return costume;
+}
+
 bool ssb64_fighter_model_load(SSB64FighterModel *m, s32 kind, s32 costume, char *err, size_t errlen)
 {
     if (kind < 0 || kind >= SM_ARRAY_COUNT(kSSB64Chars) || !kSSB64Chars[kind].motions) {
@@ -249,6 +259,7 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
     rm_init(&m->rm);
     m->kind = d->kind;
     m->costume = costume;
+    costume = costume_frame(d->kind, costume);   // (from here: the files' frame)
     for (int j = 0; j < SSB64_JOINTS; j++)
         for (int a = 0; a < SSB64_MODELPART_IDS; a++)
             for (int b = 0; b < SSB64_TEXPART_IDS; b++) m->part[j][a][b] = -1;
@@ -1268,6 +1279,7 @@ bool ssb64_hud_piece_load(s32 piece, RmImage *out)
         if (colour > 4 || gkind >= SM_ARRAY_COUNT(kGroundFiles) || !kGroundFiles[gkind].file_id) return false;
     } else if (piece >= SSB64_HUD_STOCK) {
         kind = (piece - SSB64_HUD_STOCK) >> 4, costume = (piece - SSB64_HUD_STOCK) & 15;
+        costume = costume_frame(kind, costume);
     } else {
         return false;
     }

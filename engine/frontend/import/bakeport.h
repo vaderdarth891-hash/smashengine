@@ -28,7 +28,7 @@
 #include "sm_cache.h"
 #include "sm_types.h"
 
-#define BAKEPORT_VERSION 4u   // 2: the renderer's Smash 4 soft lighting and Ultimate scattering reach the albedo;
+#define BAKEPORT_VERSION 5u   // 2: the renderer's Smash 4 soft lighting and Ultimate scattering reach the albedo;
                               // 3: the hexagon's frame (bake_frame_projection), 1152 x 1152;
                               // 4: a bake's side follows its crop (bake_res_for: 1152 .. 2304), a group's bodies, the lights' colours in the albedo
 #define BAKE_AO_DIRS 96

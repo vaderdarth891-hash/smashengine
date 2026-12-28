@@ -10,6 +10,10 @@ import java.io.*;
 import java.nio.file.*;
 
 public class GameActivity extends SDLActivity {
+    @Override protected void onCreate(android.os.Bundle b) {
+        super.onCreate(b);
+        if (mLayout != null) TouchControls.attach(this, mLayout);
+    }
     @Override protected boolean onUnhandledMessage(int command, Object param) {
         if (command != 0x8000) return false;
         int game = (Integer) param;

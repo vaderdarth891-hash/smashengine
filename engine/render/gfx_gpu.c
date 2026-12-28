@@ -594,7 +594,17 @@ static GfxDevice *gpu_device_create(SDL_Window *win, bool vsync)
         d->dev = SDL_CreateGPUDeviceWithProperties(pr);
         SDL_DestroyProperties(pr);
     } else {
+#ifdef __ANDROID__
+        SDL_PropertiesID pr = SDL_CreateProperties();
+        SDL_SetBooleanProperty(pr, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, true);
+        SDL_SetBooleanProperty(pr, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_CLIP_DISTANCE_BOOLEAN, false);
+        SDL_SetBooleanProperty(pr, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_DEPTH_CLAMPING_BOOLEAN, false);
+        SDL_SetBooleanProperty(pr, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_INDIRECT_DRAW_FIRST_INSTANCE_BOOLEAN, false);
+        d->dev = SDL_CreateGPUDeviceWithProperties(pr);
+        SDL_DestroyProperties(pr);
+#else
         d->dev = SDL_CreateGPUDevice(formats, SDL_getenv("SM_GPU_DEBUG") != NULL, want);
+#endif
     }
     if (!d->dev && want && !gfx_gpu_driver_forced()) {   // (the preferred driver failed: let SDL try the others it has)
         SDL_Log("gfx: SDL_GPU driver %s: %s; trying the others", want, SDL_GetError());

@@ -136,6 +136,7 @@ void imgui_ui_frame(const FSession *s, const PadFrame *last_input, InspectorCtl 
 }
 
 #ifdef __ANDROID__
+#include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
 __attribute__((constructor)) static void android_setup(void) {

@@ -4253,7 +4253,7 @@ static const LadderFight kLadder[] = {   // kinds: 0 Mario, 1 Fox, 2 DK, 3 Samus
     { "HYRULE",     1, { 5 },       2 },
     { "YOSHI",      3, { 6, 6, 6 }, 1 },
     { "SECTOR Z",   1, { 1 },       2 },
-    { "MUSHROOM",   2, { 0, 4 },    2 },
+    { "CASTLE",     2, { 0, 4 },    2 },
     { "SAFFRON",    1, { 9 },       2 },
     { "JUNGLE",     1, { 2 },       2 },
     { "DREAM LAND", 3, { 8, 8, 8 }, 1 },

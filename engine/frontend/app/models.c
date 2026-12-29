@@ -12122,10 +12122,17 @@ bool models_draw_world_ssb64(Models *m, const World *w, const World *prev, f32 a
                        fb_w, fb_h);
     // ref: src/gr/grdisplay.c dGRDisplayDescs: layer 0 without the Z-buffer, layer 1 with it, then the shadows
     // (DL link 7) and the fighters (DL link 9), then layers 2 and 3 without it.
+    // Dream Land's fence (layer 2) goes first and writes depth: layer 0's trunks paint over it, the fighters stay in front
+    const bool fence_first = gkind == SSB64_GR_PUPUPU;
+    if (fence_first && sf->nparts[2]) {
+        v.no_depth = false;
+        stage_mesh_draw(se->gpu, sf->parts[2], sf->nparts[2], sf->pal, sf->npal, &v, 2, false, 0);
+        m->stats.draws++;
+    }
     for (int L = 0; L < 2; L++) {
         if (!sf->nparts[L]) continue;
         gpuprof_section(L == 1 ? GP_STAGE : GP_STAGE_BG);
-        v.no_depth = L != 1; v.tint[1] = v.tint[2] = L ? 1.0F : 0.2F;
+        v.no_depth = L != 1;
         stage_mesh_draw(se->gpu, sf->parts[L], sf->nparts[L], sf->pal, sf->npal, &v, L, L == 0, 0);
         m->stats.draws++;
     }
@@ -12148,9 +12155,9 @@ bool models_draw_world_ssb64(Models *m, const World *w, const World *prev, f32 a
         m->stats.draws++;
     }
     for (int L = 2; L < SSB64_STAGE_LAYERS; L++) {
-        if (!sf->nparts[L]) continue;
+        if (!sf->nparts[L] || (L == 2 && fence_first)) continue;
         gpuprof_section(GP_STAGE_FG);
-        v.no_depth = L != 2;
+        v.no_depth = true;
         stage_mesh_draw(se->gpu, sf->parts[L], sf->nparts[L], sf->pal, sf->npal, &v, L, false, 0);
         m->stats.draws++;
     }

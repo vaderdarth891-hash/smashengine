@@ -990,6 +990,12 @@ bool ssb64_stage_model_load(SSB64StageModel *m, s32 gkind, char *err, size_t err
                 dobj_part(gv, &m->rm, d, vstate[i][v], zb, linked, d->var_part[v]);
                 for (int k = 0; k < STAGE_HEADS; k++) unknown += gv[k].unknown_ops - before[k].unknown_ops;
             }
+            if (gkind == SSB64_GR_PUPUPU && L == 2)   // the fence: depth tested and written, so the ground keeps behind it
+                for (int hd = 0; hd < STAGE_HEADS; hd++)
+                    for (u32 v = 0; v <= d->nvar; v++) {
+                        const s32 p = v ? d->var_part[v - 1][hd] : d->part[hd];
+                        for (u32 k = 0; p >= 0 && k < m->rm.p[p].ndraws; k++) m->rm.d[m->rm.p[p].first_draw + k].flags |= RM_ZTEST | RM_ZWRITE;
+                    }
             for (int hd = 0; hd < STAGE_HEADS; hd++)
                 if (L < SSB64_STAGE_LAYERS && m->layer_part[L] < 0) m->layer_part[L] = d->part[hd];
         }

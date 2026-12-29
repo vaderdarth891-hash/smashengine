@@ -4265,6 +4265,41 @@ static const LadderFight kLadder[] = {   // kinds: 0 Mario, 1 Fox, 2 DK, 3 Samus
     { "META CRYSTAL", 1, { 0 },     2 },   // Metal Mario's stage (a normal Mario stands in for now)
 };
 static struct { bool on, results, won; int step; } s_ladder;
+
+// The Yoshi Team as the original has it (decomp sc1pgame.c): the six colours shuffled, that order three times over, 18
+// in all, each defeated one replaced by the next. Three are out at once; an enemy port holds 2 stocks while more wait.
+#define YOSHI_TEAM 18
+static struct { bool set; int order[6], next, pool, stocks[SM_MAX_PORTS]; } s_yoshi;
+
+static bool ladder_is_yoshi(void) { return kLadder[s_ladder.step].n == 3 && kLadder[s_ladder.step].kind[0] == 6; }
+
+static void yoshi_frame(App *a)
+{
+    if (a->local->st.phase != SESSION_MATCH || !ladder_is_yoshi()) return;
+    World *w = &a->local->sim.world;
+    MatchDesc *d = &a->local->st.desc;
+    if (!s_yoshi.set) {
+        if (w->rules.stocks[1] != 1) return;   // (the match's stocks aren't dealt yet)
+        for (int i = 1; i <= 3; i++) {
+            d->slot[i].costume = s_yoshi.order[i - 1];
+            w->rules.stocks[i] = 2, s_yoshi.stocks[i] = 2;
+        }
+        s_yoshi.next = 3, s_yoshi.pool = YOSHI_TEAM - 3, s_yoshi.set = true;
+        return;
+    }
+    for (int i = 1; i <= 3; i++) {
+        if (w->rules.stocks[i] >= s_yoshi.stocks[i]) continue;
+        if (s_yoshi.pool > 0 && w->rules.stocks[i] > 0) {   // the next one comes in on this port
+            d->slot[i].costume = s_yoshi.order[s_yoshi.next++ % 6];
+            s_yoshi.pool--;
+            if (s_yoshi.pool > 0) w->rules.stocks[i] = 2;
+        }
+        s_yoshi.stocks[i] = w->rules.stocks[i];
+    }
+    if (s_yoshi.pool == 0)   // nobody left waiting: those out are the last
+        for (int i = 1; i <= 3; i++)
+            if (w->rules.stocks[i] > 1) w->rules.stocks[i] = 1, s_yoshi.stocks[i] = 1;
+}
 _Static_assert(SM_ARRAY_COUNT(kLadder) == LADDER_FIGHTS, "ladder.h counts the fights");
 
 // The select screen's id for an SSB64 fighter kind.
@@ -4317,6 +4352,12 @@ static bool ladder_start(App *a, char *err, size_t errlen)
     a->quick = quick, a->stage_select = select, a->nplayers = np, a->cpu_level = level, a->stocks_arg = stocks;
     a->quick_game = game, a->quick_stage_game = sg, a->cpu_lanes = lanes, a->quick_stage_name = stage;
     s_ladder.results = false;
+    s_yoshi.set = false;
+    for (int i = 0; i < 6; i++) s_yoshi.order[i] = i;
+    for (int i = 5; i > 0; i--) {   // a new order each time
+        const int j = (int)SDL_rand(i + 1), t = s_yoshi.order[i];
+        s_yoshi.order[i] = s_yoshi.order[j], s_yoshi.order[j] = t;
+    }
     return ok;
 }
 
@@ -4325,6 +4366,7 @@ static void ladder_frame(App *a)
 {
     if (!s_ladder.on) return;
     if (!a->local) { s_ladder.on = false; return; }   // (STOP GAME)
+    yoshi_frame(a);
     if (a->local->st.phase == SESSION_RESULTS) {
         s_ladder.results = true, s_ladder.won = a->local->st.stats.winner == 0;
         return;

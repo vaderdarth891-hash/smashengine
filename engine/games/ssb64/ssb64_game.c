@@ -945,6 +945,8 @@ static void fighter_init(World *w, Entity *e, CharId chr, s32 port, Vec3 pos, s3
     x->tap_stick_x = x->tap_stick_y = x->hold_stick_x = x->hold_stick_y = STICKBUFFER_TICS_MAX;
     x->tics_since_last_z = 65536;
     x->item = SM_NO_ENTITY;
+    if (ssb64_char(w, e)->attr_metal && sm_entity_loadout(w, e) == 0xFF)   // Metal Mario (ref: decomp ftmanager.c)
+        x->knockback_resist_passive = 30.0F;
     DataPtr a = ssb64_attr(w, e);
     e->posture.scale = FTAttributes_size(a);   // the root joint's scale (ref: ftmanager.c ftManagerInitFighter)
     e->coll.diamond.top = FTAttributes_map_coll_top(a);

@@ -1282,6 +1282,7 @@ bool ssb64_hud_piece_load(s32 piece, RmImage *out)
     if (piece >= SSB64_HUD_EMBLEM) {
         const s32 k = piece - SSB64_HUD_EMBLEM;
         colour = k & 7, kind = (k >> 3) & 15, gkind = k >> 7;
+        if (kind == 15) kind = 0, metal = true;   // Metal Mario's emblem
         if (colour > 4 || gkind >= SM_ARRAY_COUNT(kGroundFiles) || !kGroundFiles[gkind].file_id) return false;
     } else if (piece >= SSB64_HUD_STOCK) {
         kind = (piece - SSB64_HUD_STOCK) >> 4, costume = (piece - SSB64_HUD_STOCK) & 15;

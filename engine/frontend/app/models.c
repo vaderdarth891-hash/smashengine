@@ -12126,6 +12126,7 @@ bool models_draw_world_ssb64(Models *m, const World *w, const World *prev, f32 a
         if (!sf->nparts[L]) continue;
         gpuprof_section(L == 1 ? GP_STAGE : GP_STAGE_BG);
         v.no_depth = L != 1;
+        v.tint[1] = v.tint[2] = L ? 1.0F : 0.2F;
         stage_mesh_draw(se->gpu, sf->parts[L], sf->nparts[L], sf->pal, sf->npal, &v, L, L == 0, 0);
         m->stats.draws++;
     }
@@ -12151,6 +12152,7 @@ bool models_draw_world_ssb64(Models *m, const World *w, const World *prev, f32 a
         if (!sf->nparts[L]) continue;
         gpuprof_section(GP_STAGE_FG);
         v.no_depth = false;
+        v.tint[0] = 0.2F, v.tint[1] = L == 2 ? 1.0F : 0.2F, v.tint[2] = L == 2 ? 0.2F : 1.0F;
         stage_mesh_draw(se->gpu, sf->parts[L], sf->nparts[L], sf->pal, sf->npal, &v, L, false, 0);
         m->stats.draws++;
     }

@@ -12157,7 +12157,7 @@ bool models_draw_world_ssb64(Models *m, const World *w, const World *prev, f32 a
     for (int L = 2; L < SSB64_STAGE_LAYERS; L++) {
         if (!sf->nparts[L] || (L == 2 && fence_first)) continue;
         gpuprof_section(GP_STAGE_FG);
-        v.no_depth = true;
+        v.no_depth = !(gkind == SSB64_GR_HYRULE && L == 3);   // Hyrule's front pieces cover only what is behind them
         stage_mesh_draw(se->gpu, sf->parts[L], sf->nparts[L], sf->pal, sf->npal, &v, L, false, 0);
         m->stats.draws++;
     }

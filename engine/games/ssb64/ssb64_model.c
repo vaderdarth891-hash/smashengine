@@ -228,6 +228,7 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
 // The order the colours are picked in -> the game files' costume frame (Link and Captain Falcon are rearranged).
 static s32 costume_frame(s32 kind, s32 costume)
 {
+    if (costume == SSB64_COSTUME_METAL) return 0;
     static const u8 kLink[4] = { 0, 2, 3, 1 };              // green, red, blue, purple
     static const u8 kCaptain[6] = { 0, 4, 1, 3, 2, 5 };     // purple, grey, red, white, green, blue
     if (kind == 5 && costume >= 0 && costume < 4) return kLink[costume];
@@ -248,6 +249,10 @@ bool ssb64_fighter_model_load(SSB64FighterModel *m, s32 kind, s32 costume, char 
     for (int i = 0; i < SSB64_DEMO_MOTIONS; i++) {
         s.demo_file[i] = kSSB64DemoMotions[kind][i].anim_file;
         s.demo_flags[i] = kSSB64DemoMotions[kind][i].flags;
+    }
+    if (kind == 0 && costume == SSB64_COSTUME_METAL) {   // Metal Mario's main data (it points at his model); Mario's motions
+        s.main_file = llMMarioMainFileID;
+        s.attr_off = 0x2A8;                               // (ref: decomp ftdata.c dFTMMarioData o_attributes)
     }
     return ssb64_fighter_model_load_src(m, &s, costume, err, errlen);
 }

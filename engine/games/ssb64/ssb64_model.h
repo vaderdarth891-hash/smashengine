@@ -32,6 +32,8 @@
 // flower rows, Planet Zebes' acid, Yoshi's Island's clouds; the acid as part SSB64_STAGE_LINK12, drawn
 // after the fighters). Billboards and the rest (the Arwings, the barrel, Whispy's animation) are not.
 #pragma once
+
+#define SSB64_COSTUME_METAL 15   // Mario only: drawn with Metal Mario's model (the 1P ladder)
 #include "rmodel.h"
 #include "ssb64_skel.h"
 

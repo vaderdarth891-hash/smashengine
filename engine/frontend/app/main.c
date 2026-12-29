@@ -4044,6 +4044,7 @@ static void night_flag(App *a)
 }
 
 static void session_stop(App *a, const char *msg);
+static bool s_metal_mario;   // 1P ladder: player 2 is drawn as Metal Mario
 
 static bool session_start_local(App *a, char *err, size_t errlen)
 {
@@ -4234,6 +4235,7 @@ static bool session_start_local(App *a, char *err, size_t errlen)
         SDL_Log("split: %s %s on %s | %s on %s (%d players%s)", session_game_label(m->game[0]), a->pl_fighter[0], c->stages[d.stage].label,
                 session_game_label(gb), c->stages[sb].label, (int)a->nplayers, a->split_pairs ? ", each a pair" : "");
     }
+    if (s_metal_mario) d.slot[1].costume = 15;   // SSB64_COSTUME_METAL
     a->local->event_force = sevent_find(a->event_arg);   // --event, --event-screen
     if (a->stage_select) fsession_open_stage_select(a->local, &d);
     else fsession_start_loading(a->local, &d);
@@ -4299,7 +4301,9 @@ static bool ladder_start(App *a, char *err, size_t errlen)
         a->cpu_level = ladder_level;
         a->stocks_arg = f->stocks;
         a->quick_stage_name = f->stage;
+        s_metal_mario = strcmp(f->stage, "META CRYSTAL") == 0;
         ok = session_start_local(a, err, errlen);
+        s_metal_mario = false;
         if (!ok && a->local) session_stop(a, NULL);
     } else {
         snprintf(err, errlen, "1P GAME needs your Smash 64 ROM");

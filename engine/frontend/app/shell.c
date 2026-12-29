@@ -1530,10 +1530,12 @@ static ShellAction local_menu(Shell *sh, UiDrawList *dl)
     return act;
 }
 
+static s32 s_home_sel, s_home_away;   // the HOME button last opened, and whether to select it again
 static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
 {
     if (ss->running) s_local_menu = 0;
     else if (s_local_menu) return local_menu(sh, dl);
+    if (s_home_away) sh->focus = s_home_sel, s_home_away = 0;
     // The mockup's launch screen: no title (SMASHENGINE is a faint label in the corner), two buttons (PLAY LOCAL / PLAY LAN, or RESUME / STOP GAME
     // or LEAVE ROOM over a session), SETTINGS and QUIT, and the build in the bottom right corner. The devices,
     // volume, library and theme panels (devices_panel, audio_panel, library_panel, theme_cycler) are parked.
@@ -1589,10 +1591,10 @@ static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
         // checks it at launch, and the note would flicker)
         char prep[96];
         const bool preparing = SDL_GetTicks() >= 1000 && prep_note(prep, sizeof prep);
-        if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LOCAL", ss->can_play)) s_local_menu = 1;
+        if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LOCAL", ss->can_play)) s_home_sel = sh->nstops - 1, s_home_away = 1, s_local_menu = 1;
         if (preparing) text_fit(dl, bx + bw + 3.0F, y + (bh - 2.6F) * 0.5F, 312.0F - (bx + bw + 3.0F), 2.6F, C_DIM, prep);
         y += bh + gap;
-        if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LAN", true)) shell_open(sh, SHELL_ONLINE);
+        if (button(sh, dl, (UiRect){ bx, y, bw, bh }, "PLAY LAN", true)) s_home_sel = sh->nstops - 1, s_home_away = 1, shell_open(sh, SHELL_ONLINE);
         if (preparing) text_fit(dl, bx + bw + 3.0F, y + (bh - 2.6F) * 0.5F, 312.0F - (bx + bw + 3.0F), 2.6F, C_DIM, prep);
         y += bh + gap;
     }
@@ -1602,7 +1604,7 @@ static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
         for (s32 i = 0; i < n; i++) ok += le[i].state == LIB_READY, bad += le[i].state == LIB_FAILED;
         UiRect r = { bx, y, bw, bh * 0.75F };
         const s32 gid = sh->nstops;   // (the label is drawn below, on the left: the stop is named for the driver)
-        if (button(sh, dl, r, "", true)) shell_open(sh, SHELL_GAMES);
+        if (button(sh, dl, r, "", true)) s_home_sel = sh->nstops - 1, s_home_away = 1, shell_open(sh, SHELL_GAMES);
         if (gid >= 0 && gid < SHELL_STOP_LABELS) snprintf(sh->stop_label[gid], SHELL_STOP_LABEL_LEN, "GAMES");
         const f32 th = r.h * 0.45F, ty = r.y + (r.h - th) * 0.5F, dot = 2.6F, pad = 3.0F;
         shsub(dl, r.x + pad, ty, th, C_TEXT, "GAMES");
@@ -1624,7 +1626,7 @@ static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
     // left, opens a device's page and its controls; --shell-screen controls still opens the screen. TROPHIES left too: the
     // trophy gallery isn't shipped, --trophy still opens it.)
     const f32 hw = (bw - gap) * 0.5F;
-    if (button(sh, dl, (UiRect){ bx, y, hw, bh * 0.75F }, "SETTINGS", true)) shell_open(sh, SHELL_SETTINGS);
+    if (button(sh, dl, (UiRect){ bx, y, hw, bh * 0.75F }, "SETTINGS", true)) s_home_sel = sh->nstops - 1, s_home_away = 1, shell_open(sh, SHELL_SETTINGS);
     if (button(sh, dl, (UiRect){ bx + hw + gap, y, hw, bh * 0.75F }, "QUIT", true)) act = SHELL_ACT_QUIT;
     if (!ss->can_play && !ss->running) text_center(dl, 160.0F, y + bh + 2.0F, 2.8F, C_DIM, "NO GAME DATA OPEN");
     // the asset browser is a developer's tool ($SM_SHELL_DEBUG; --assets opens it from the command line)

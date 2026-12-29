@@ -61,6 +61,34 @@ typedef struct SSB64Char {
 } SSB64Char;
 
 static inline const SSB64Char *ssb64_char(const World *w, const Entity *e) { return (const SSB64Char *)entity_char(w, e); }
+// 1P GAME's enemy teams (ladder.h): the slot's loadout byte is 0xE0 + d (Yoshi Team) or 0xD0 + d (Kirby Team), d the
+// original's difficulty 0..4. Teammates don't hit each other.
+static inline bool ssb64_1p_team(const World *w, const Entity *e)
+{
+    const u8 l = sm_entity_loadout(w, e) & 0xF0;
+    return l == 0xE0 || l == 0xD0;
+}
+static inline bool ssb64_teammates(const World *w, const Entity *a, const Entity *b)
+{
+    return a != b && a->kind == SM_KIND_FIGHTER && b->kind == SM_KIND_FIGHTER && ssb64_1p_team(w, a) && ssb64_1p_team(w, b);
+}
+// The knockback multiplier of the original's 1P handicaps (ref: decomp sc1pgame.c stage table, dFTCommonDataHandicapTable),
+// relative to the normal handicap 9 (attack 1.09, defence 0.9174312).
+static inline f32 ssb64_1p_kb_mul(const World *w, const Entity *vic, const Entity *atk)
+{
+    static const f32 kAtk[2][5] = { { 0.5F, 0.55F, 0.6F, 0.65F, 0.7F }, { 0.75F, 0.8F, 0.85F, 0.9F, 0.95F } };
+    static const f32 kDef[2][5] = { { 5.0F, 4.0F, 3.3333333F, 2.8571429F, 2.5F }, { 1.8181818F, 1.6949153F, 1.5873016F, 1.4925373F, 1.4084507F } };
+    f32 m = 1.0F;
+    if (ssb64_1p_team(w, vic)) {
+        const u8 l = sm_entity_loadout(w, vic);
+        m *= kDef[(l & 0xF0) == 0xD0][(l & 15) % 5] / 0.9174312F;
+    }
+    if (atk && atk->kind == SM_KIND_FIGHTER && ssb64_1p_team(w, atk)) {
+        const u8 l = sm_entity_loadout(w, atk);
+        m *= kAtk[(l & 0xF0) == 0xD0][(l & 15) % 5] / 1.09F;
+    }
+    return m;
+}
 // The fighter's FTAttributes (read through the generated accessors).
 static inline DataPtr ssb64_attr(const World *w, const Entity *e)
 {

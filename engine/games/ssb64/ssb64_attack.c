@@ -1082,6 +1082,7 @@ static void thrown_launch(World *w, Entity *e, Entity *h, DataPtr desc, s32 lr, 
     s32 td = FTThrowHitDesc_damage(desc);
     f32 kb = ssb64_knockback(w, (s32)e->fighter.percent, td, td, FTThrowHitDesc_knockback_weight(desc),
                              FTThrowHitDesc_knockback_scale(desc), FTThrowHitDesc_knockback_base(desc), ATTR(w, e, weight));
+    kb *= ssb64_1p_kb_mul(w, e, h);
     f32 kbf = kb - resist;
     if (kb <= resist) kbf = 0.0F;
     s32 damage = ssb64_staled_damage(w, h, td, hx->motion_attack_id, hx->motion_count);
@@ -1284,6 +1285,7 @@ void ssb64_xg_release(World *w, Entity *v, u8 how, const XHit *h)
         f32 resist = (x->knockback_resist_status < x->knockback_resist_passive) ? x->knockback_resist_passive : x->knockback_resist_status;
         s32 td = (s32)h->native[1];
         f32 kb = ssb64_knockback(w, (s32)v->fighter.percent, td, td, (s32)h->wkb, (s32)h->kbg, (s32)h->bkb, ATTR(w, v, weight));
+        kb *= ssb64_1p_kb_mul(w, v, hd);
         f32 kbf = kb <= resist ? 0.0F : kb - resist;
         s32 damage = (s32)h->damage;
         if (ssb64_best_hitstatus(v) != SM_HURT_NORMAL) damage = 0;

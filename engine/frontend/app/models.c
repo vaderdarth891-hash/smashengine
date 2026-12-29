@@ -12125,7 +12125,7 @@ bool models_draw_world_ssb64(Models *m, const World *w, const World *prev, f32 a
     for (int L = 0; L < 2; L++) {
         if (!sf->nparts[L]) continue;
         gpuprof_section(L == 1 ? GP_STAGE : GP_STAGE_BG);
-        v.no_depth = false;
+        v.no_depth = L != 1;
         stage_mesh_draw(se->gpu, sf->parts[L], sf->nparts[L], sf->pal, sf->npal, &v, L, L == 0, 0);
         m->stats.draws++;
     }

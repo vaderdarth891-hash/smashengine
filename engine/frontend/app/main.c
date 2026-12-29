@@ -4258,8 +4258,10 @@ static const LadderFight kLadder[] = {   // kinds: 0 Mario, 1 Fox, 2 DK, 3 Samus
     { "JUNGLE",     1, { 2 },       2 },
     { "DREAM LAND", 3, { 8, 8, 8 }, 1 },
     { "ZEBES",      1, { 3 },       2 },
+    { "META CRYSTAL", 1, { 0 },     2 },   // Metal Mario's stage (a normal Mario stands in for now)
 };
 static struct { bool on, results, won; int step; } s_ladder;
+_Static_assert(SM_ARRAY_COUNT(kLadder) == LADDER_FIGHTS, "ladder.h counts the fights");
 
 // The select screen's id for an SSB64 fighter kind.
 static const char *ladder_id(const SessionContent *c, int kind)
@@ -4689,7 +4691,7 @@ static bool shell_act(App *a, ShellAction act)
     switch (act) {
     case SHELL_ACT_PLAY_1P:
         themes_first(a, a->settings.theme[0] ? a->settings.theme : a->theme_cli);
-        s_ladder.on = true, s_ladder.step = 0;
+        s_ladder.on = true, s_ladder.step = ladder_first;
         if (ladder_start(a, err, sizeof err)) shell_close(&a->shell);
         else s_ladder.on = false, shell_message(&a->shell, err);
         break;

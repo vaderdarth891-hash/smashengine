@@ -1487,7 +1487,7 @@ static void side_fade_to(Shell *sh, UiDrawList *dl, s32 c0, s32 c1, s32 s0, s32 
     }
 }
 
-int ladder_pick, ladder_level = 3;
+int ladder_pick, ladder_level = 3, ladder_first;
 static int s_local_menu;   // 0 the launch screen, 1 VS MODE / 1P GAME, 2 the 1P fighter pick
 
 static ShellAction local_menu(Shell *sh, UiDrawList *dl)
@@ -1510,7 +1510,10 @@ static ShellAction local_menu(Shell *sh, UiDrawList *dl)
     char lv[32];
     snprintf(lv, sizeof lv, "CPU LEVEL %d", ladder_level);
     if (button(sh, dl, (UiRect){ bx, 100.0F, bw, bh }, lv, true)) ladder_level = ladder_level % 9 + 1;
-    if (button(sh, dl, (UiRect){ bx, 100.0F + bh + gap, bw, bh }, "BACK", true)) s_local_menu = 1;
+    char at[32];
+    snprintf(at, sizeof at, "START AT FIGHT %d", ladder_first + 1);
+    if (button(sh, dl, (UiRect){ bx, 100.0F + bh + gap, bw, bh }, at, true)) ladder_first = (ladder_first + 1) % LADDER_FIGHTS;
+    if (button(sh, dl, (UiRect){ bx, 100.0F + 2.0F * (bh + gap), bw, bh }, "BACK", true)) s_local_menu = 1;
     return act;
 }
 

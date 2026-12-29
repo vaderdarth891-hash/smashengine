@@ -9074,6 +9074,13 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 // A pad's Back toggles the shell (over a session); while it's open, the D-pad and A / B drive it.
 static void gamepad_nav(App *a, const SDL_Event *ev)
 {
+    if (ev->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && ev->gaxis.axis <= SDL_GAMEPAD_AXIS_LEFTY) {
+        static int held[2];
+        int i = ev->gaxis.axis, d = ev->gaxis.value > 20000 ? 1 : ev->gaxis.value < -20000 ? -1 : 0;
+        if (d && d != held[i]) shell_nav(&a->shell, i ? d : 0, i ? 0 : d, false, false);
+        held[i] = d;
+        return;
+    }
     if (ev->type != SDL_EVENT_GAMEPAD_BUTTON_DOWN) return;
     Uint8 b = ev->gbutton.button;
     bool session = a->local || a->np;

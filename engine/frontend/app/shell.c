@@ -697,6 +697,8 @@ bool shell_event(Shell *sh, const SDL_Event *ev, f32 win_w, f32 win_h, const f32
         case SDL_SCANCODE_TAB: sh->nav_dy += (ev->key.mod & SDL_KMOD_SHIFT) ? -1 : 1; break;
         case SDL_SCANCODE_LEFT: sh->nav_dx = -1; break;
         case SDL_SCANCODE_RIGHT: sh->nav_dx = 1; break;
+        case SDL_SCANCODE_J: sh->accept = true; break;
+        case SDL_SCANCODE_K: sh->back = true; break;
         case SDL_SCANCODE_RETURN: case SDL_SCANCODE_KP_ENTER: case SDL_SCANCODE_SPACE: sh->accept = true; break;
         case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE: sh->back = true; break;
         case SDL_SCANCODE_PAGEUP: case SDL_SCANCODE_Q: sh->page = -1, sh->key = (s32)sc; break;

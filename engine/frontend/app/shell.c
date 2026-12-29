@@ -2185,7 +2185,7 @@ ShellAction shell_frame(Shell *sh, const ShellSession *ss, const f32 vis[4], UiD
     ShellAction act = SHELL_ACT_NONE;
     if (!sh->open) {
         // over a session: the MENU tab while the mouse moves; the top edge or the tab opens the shell
-        if (ss->running && now_ns < sh->hint_until_ns) {
+        if (ss->running && now_ns < sh->hint_until_ns && strcmp(SDL_GetPlatform(), "Android")) {   // (Android has a MENU touch button)
             UiRect tab = { 140.0F, vis[1], 40.0F, 8.0F };
             frame_rect(dl, tab, C_DIM_BG, C_FRAME);
             text_center(dl, 160.0F, vis[1] + 2.2F, 3.6F, C_TEXT, "MENU");

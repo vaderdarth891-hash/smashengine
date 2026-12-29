@@ -16,6 +16,7 @@ class TouchControls {
         add(f, new Key(a, "SHIELD", KeyEvent.KEYCODE_L), d, 56, Gravity.BOTTOM | Gravity.RIGHT, 110, 110);
         add(f, new Key(a, "GRAB", KeyEvent.KEYCODE_I), d, 56, Gravity.BOTTOM | Gravity.RIGHT, 24, 168);
         add(f, new Key(a, "START", KeyEvent.KEYCODE_TAB), d, 48, Gravity.TOP | Gravity.RIGHT, 24, 12);
+        add(f, new Key(a, "MENU", KeyEvent.KEYCODE_ESCAPE), d, 48, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 12);
         add(f, new Key(a, "TAUNT", KeyEvent.KEYCODE_DPAD_UP), d, 48, Gravity.TOP | Gravity.LEFT, 24, 12);
         root.addView(f, new ViewGroup.LayoutParams(-1, -1));
     }

@@ -503,7 +503,18 @@ static void leave_page(Shell *sh)
 
 void shell_open(Shell *sh, ShellScreen screen)
 {
-    if (!sh->open || sh->screen != screen) sh->focus = 0;
+    static struct { ShellScreen screen; s32 focus; } trail[16];   // the way here, for going back
+    static int depth;
+    if (!sh->open) depth = 0, sh->focus = 0;
+    else if (sh->screen != screen) {
+        int i = depth;
+        while (i > 0 && trail[i - 1].screen != screen) i--;
+        if (i > 0) depth = i - 1, sh->focus = trail[depth].focus;
+        else {
+            if (depth < 16) trail[depth].screen = sh->screen, trail[depth].focus = sh->focus, depth++;
+            sh->focus = 0;
+        }
+    }
     leave_page(sh);
     sh->open = true;
     sh->screen = screen;

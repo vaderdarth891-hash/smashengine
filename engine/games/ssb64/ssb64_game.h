@@ -38,6 +38,7 @@ enum { SSB64_KATTR_MARIO_FIREBALL, SSB64_KATTR_LUIGI_FIREBALL, SSB64_KATTR_FOX_B
        SSB64_KATTR_COUNT };
 typedef struct SSB64Char {
     CharData base;                  // base.kind = nFTKind
+    vaddr32 attr_metal;             // Mario: Metal Mario's FTAttributes
     vaddr32 attr;                   // FTAttributes in the match's SSB64 arena (read via ssb64_attr)
     vaddr32 motion_base;            // the fighter's MainMotion file in the arena: a script event's / throw desc's tunable offset is from it
     const SSB64MotionDesc *motions; // generated table (static)
@@ -63,7 +64,9 @@ static inline const SSB64Char *ssb64_char(const World *w, const Entity *e) { ret
 // The fighter's FTAttributes (read through the generated accessors).
 static inline DataPtr ssb64_attr(const World *w, const Entity *e)
 {
-    DataPtr base = data_ptr(world_data(w, SM_GAME_SSB64), ssb64_char(w, e)->attr);
+    const SSB64Char *c = ssb64_char(w, e);
+    const bool metal = c->attr_metal && sm_entity_loadout(w, e) == 0xFF;   // SSB64_LOADOUT_METAL
+    DataPtr base = data_ptr(world_data(w, SM_GAME_SSB64), metal ? c->attr_metal : c->attr);
     const SmPack *pk = sim_ofc(w)->pack;
     // lab mode: a patched copy while a commit or the match's pack names attributes (ssb64_tune.h), else the data itself
     return (w->params.n || (pk && pk->n)) ? ssb64_attr_patched(w, e, base) : base;

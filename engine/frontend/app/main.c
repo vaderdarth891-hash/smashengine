@@ -4235,7 +4235,7 @@ static bool session_start_local(App *a, char *err, size_t errlen)
         SDL_Log("split: %s %s on %s | %s on %s (%d players%s)", session_game_label(m->game[0]), a->pl_fighter[0], c->stages[d.stage].label,
                 session_game_label(gb), c->stages[sb].label, (int)a->nplayers, a->split_pairs ? ", each a pair" : "");
     }
-    if (s_metal_mario) d.slot[1].costume = 15;   // SSB64_COSTUME_METAL
+    if (s_metal_mario) d.slot[1].costume = 15, d.slot[1].loadout = 0xFF;   // SSB64_COSTUME_METAL, SSB64_LOADOUT_METAL
     a->local->event_force = sevent_find(a->event_arg);   // --event, --event-screen
     if (a->stage_select) fsession_open_stage_select(a->local, &d);
     else fsession_start_loading(a->local, &d);

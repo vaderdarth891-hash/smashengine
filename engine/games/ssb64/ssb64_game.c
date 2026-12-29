@@ -48,6 +48,10 @@ s32 ssb64_match_add_char(MatchAssets *a, s32 fkind)
     c->base.game = SM_GAME_SSB64;
     c->base.kind = fkind;
     c->attr = main + d->attr_off;
+    if (fkind == 0) {   // Metal Mario's (ref: decomp dFTMMarioData o_attributes)
+        const vaddr32 metal = ssb64_file_load(llMMarioMainFileID);
+        c->attr_metal = metal ? metal + 0x2A8 : 0;
+    }
     c->motion_base = mainmotion;
     c->motions = d->motions;
     c->nmotions = d->nmotions;

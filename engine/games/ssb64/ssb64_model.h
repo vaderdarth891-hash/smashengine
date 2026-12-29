@@ -34,6 +34,7 @@
 #pragma once
 
 #define SSB64_COSTUME_METAL 15   // Mario only: drawn with Metal Mario's model (the 1P ladder)
+#define SSB64_LOADOUT_METAL 0xFF // the slot's loadout byte (unused by Mario otherwise): Metal Mario's attributes
 #include "rmodel.h"
 #include "ssb64_skel.h"
 

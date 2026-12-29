@@ -1278,12 +1278,14 @@ bool ssb64_hud_piece_load(s32 piece, RmImage *out)
         return ok;
     }
     s32 kind, costume = 0, gkind = -1, colour = 0;
+    bool metal = false;
     if (piece >= SSB64_HUD_EMBLEM) {
         const s32 k = piece - SSB64_HUD_EMBLEM;
         colour = k & 7, kind = (k >> 3) & 15, gkind = k >> 7;
         if (colour > 4 || gkind >= SM_ARRAY_COUNT(kGroundFiles) || !kGroundFiles[gkind].file_id) return false;
     } else if (piece >= SSB64_HUD_STOCK) {
         kind = (piece - SSB64_HUD_STOCK) >> 4, costume = (piece - SSB64_HUD_STOCK) & 15;
+        metal = kind == 0 && costume == SSB64_COSTUME_METAL;
         costume = costume_frame(kind, costume);
     } else {
         return false;
@@ -1291,12 +1293,12 @@ bool ssb64_hud_piece_load(s32 piece, RmImage *out)
     if (kind >= SM_ARRAY_COUNT(kSSB64Chars) || !kSSB64Chars[kind].main_file) return false;
     // ref: src/ft/fttypes.h FTSprites { stock_sprite, stock_luts, emblem }, FTAttributes.sprites
     ssb64_rom_reset_arena();
-    vaddr32 attr_v = ssb64_file_load(kSSB64Chars[kind].main_file);
+    vaddr32 attr_v = ssb64_file_load(metal ? llMMarioMainFileID : kSSB64Chars[kind].main_file);
     vaddr32 gd_v = gkind >= 0 ? ssb64_file_load(kGroundFiles[gkind].file_id) : 0;
     GbiMem gm;
     take_mem(&gm);
     bool ok = false;
-    const u8 *attr = attr_v ? gbi_ptr(&gm, attr_v + kSSB64Chars[kind].attr_off, FTAttributes_SIZE) : NULL;
+    const u8 *attr = attr_v ? gbi_ptr(&gm, attr_v + (metal ? 0x2A8 : kSSB64Chars[kind].attr_off), FTAttributes_SIZE) : NULL;
     const u8 *spr = attr && FTAttributes_sprites_v(attr) ? gbi_ptr(&gm, FTAttributes_sprites_v(attr), 12) : NULL;
     if (spr && gkind < 0) {
         const u32 sprite_v = be_u32(spr), luts_v = be_u32(spr + 4);

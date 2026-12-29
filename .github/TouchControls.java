@@ -16,6 +16,7 @@ class TouchControls {
         add(f, new Key(a, "SHIELD", KeyEvent.KEYCODE_L), d, 56, Gravity.BOTTOM | Gravity.RIGHT, 110, 110);
         add(f, new Key(a, "GRAB", KeyEvent.KEYCODE_I), d, 56, Gravity.BOTTOM | Gravity.RIGHT, 24, 168);
         add(f, new Key(a, "START", KeyEvent.KEYCODE_TAB), d, 48, Gravity.TOP | Gravity.RIGHT, 24, 12);
+        add(f, new Key(a, "TAUNT", KeyEvent.KEYCODE_DPAD_UP), d, 48, Gravity.TOP | Gravity.LEFT, 24, 12);
         root.addView(f, new ViewGroup.LayoutParams(-1, -1));
     }
     static void add(FrameLayout f, View v, float d, int size, int gravity, int x, int y) {
@@ -39,8 +40,8 @@ class TouchControls {
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             int m = e.getActionMasked();
-            if (m == MotionEvent.ACTION_DOWN) { setPressed(true); SDLActivity.onNativeKeyDown(code); }
-            if (m == MotionEvent.ACTION_UP || m == MotionEvent.ACTION_CANCEL) { setPressed(false); SDLActivity.onNativeKeyUp(code); }
+            if (m == MotionEvent.ACTION_DOWN) { setPressed(true); if (code == KeyEvent.KEYCODE_DPAD_UP) org.libsdl.app.SmashPad.taunt(true); else SDLActivity.onNativeKeyDown(code); }
+            if (m == MotionEvent.ACTION_UP || m == MotionEvent.ACTION_CANCEL) { setPressed(false); if (code == KeyEvent.KEYCODE_DPAD_UP) org.libsdl.app.SmashPad.taunt(false); else SDLActivity.onNativeKeyUp(code); }
             invalidate();
             return true;
         }

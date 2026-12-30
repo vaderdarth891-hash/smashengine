@@ -4255,12 +4255,12 @@ static bool session_start_local(App *a, char *err, size_t errlen)
 typedef struct LadderFight { const char *stage; int n, kind[3], stocks; } LadderFight;
 static const LadderFight kLadder[] = {   // kinds: 0 Mario, 1 Fox, 2 DK, 3 Samus, 4 Luigi, 5 Link, 6 Yoshi, 8 Kirby, 9 Pikachu
     { "HYRULE",     1, { 5 },       2 },
-    { "YOSHI",      3, { 6, 6, 6 }, 1 },
+    { "YOSHI",      3, { 6, 6, 6 }, 2 },
     { "SECTOR Z",   1, { 1 },       2 },
     { "CASTLE",     2, { 0, 4 },    2 },
     { "SAFFRON",    1, { 9 },       2 },
     { "JUNGLE",     1, { 2 },       2 },
-    { "DREAM LAND", 3, { 8, 8, 8 }, 1 },
+    { "DREAM LAND", 3, { 8, 8, 8 }, 2 },
     { "ZEBES",      1, { 3 },       2 },
     { "META CRYSTAL", 1, { 0 },     2 },   // Metal Mario's stage (a normal Mario stands in for now)
 };
@@ -4269,26 +4269,33 @@ static struct { bool on, results, won; int step; } s_ladder;
 // The Yoshi Team as the original has it (decomp sc1pgame.c): the six colours shuffled, that order three times over, 18
 // in all, each defeated one replaced by the next. Three are out at once; an enemy port holds 2 stocks while more wait.
 #define YOSHI_TEAM 18
-static struct { bool set; int order[6], next, pool, stocks[SM_MAX_PORTS]; } s_yoshi;
+static struct { bool set; int order[6], next, pool, down, stocks[SM_MAX_PORTS]; } s_yoshi;
 
 static bool ladder_is_yoshi(void) { return kLadder[s_ladder.step].n == 3 && kLadder[s_ladder.step].kind[0] == 6; }
 
 static void yoshi_frame(App *a)
 {
-    if (a->local->st.phase != SESSION_MATCH || !ladder_is_yoshi()) return;
+    if (a->local->st.phase != SESSION_MATCH) return;
     World *w = &a->local->sim.world;
     MatchDesc *d = &a->local->st.desc;
     if (!s_yoshi.set) {
-        if (w->rules.stocks[1] != 1) return;   // (the match's stocks aren't dealt yet)
+        if (w->rules.stocks[1] != kLadder[s_ladder.step].stocks) return;   // (the match's stocks aren't dealt yet)
+        s_yoshi.set = true, s_yoshi.down = 0;
+        if (!ladder_is_yoshi()) {   // as the original: every enemy has one stock
+            for (int i = 1; i <= kLadder[s_ladder.step].n; i++) w->rules.stocks[i] = 1;
+            return;
+        }
         for (int i = 1; i <= 3; i++) {
             d->slot[i].costume = s_yoshi.order[i - 1];
             w->rules.stocks[i] = 2, s_yoshi.stocks[i] = 2;
         }
-        s_yoshi.next = 3, s_yoshi.pool = YOSHI_TEAM - 3, s_yoshi.set = true;
+        s_yoshi.next = 3, s_yoshi.pool = YOSHI_TEAM - 3;
         return;
     }
+    if (!ladder_is_yoshi()) return;
     for (int i = 1; i <= 3; i++) {
         if (w->rules.stocks[i] >= s_yoshi.stocks[i]) continue;
+        s_yoshi.down++;
         if (s_yoshi.pool > 0 && w->rules.stocks[i] > 0) {   // the next one comes in on this port
             d->slot[i].costume = s_yoshi.order[s_yoshi.next++ % 6];
             s_yoshi.pool--;
@@ -6375,6 +6382,11 @@ static void render(App *a, f32 alpha, const char *capture_path)
     if (prclient_enabled() || a->replay.on || a->pthud.marker_n || a->bots_idle || a->pthud.speed[0] || prclient_sound_off() || a->pthud.rot[0][0])   // the playtest's line (playtest.h)
         pt_hud_draw(&a->pthud, &a->replay, s ? s->st.tick : 0, SDL_GetTicksNS(), ux0, uy0, ux1, &a->hud_dl);
     notes_hud_draw(&a->hud_dl, ux0, uy0, ux1, uy1, SDL_GetTicksNS());   // (the playtest notes' badge and transcript: notes.h)
+    if (s_ladder.on && s && s == a->local && s->st.phase == SESSION_MATCH && ladder_is_yoshi() && s_yoshi.set) {   // top left
+        char left[32];
+        snprintf(left, sizeof left, "YOSHIS LEFT: %d", YOSHI_TEAM - s_yoshi.down);
+        uidl_text_face(&a->hud_dl, UI_FACE_TEXT, ux0 + 6.0F, uy0 + 6.0F, 7.0F, 0xFFFFFFFFu, left);
+    }
     ui_render_draw(&a->hud_dl, w, h);
     // the stage game's own match end (gameend.h: Ultimate's ink and card, Smash 4's white), over the match and its HUD
     if (s && !look_pres(a) && !vs_unseen(a)) gameend_present(s, alpha, 0, 0, (s32)w, (s32)h);

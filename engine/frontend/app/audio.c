@@ -241,6 +241,7 @@ struct AppAudio {
     u32 dev_logged_underruns;         // the device's underruns last reported
     u64 dev_logged_ns;
     s8 sfx_loop_want;                 // app_audio_ui_sfx_loop's ask, for app_audio_frame (-1 none yet)
+    bool mono;                        // SETTINGS > AUDIO, "OUTPUT"
     s32 dev_rescue_env;               // $SM_AUDIO_RESCUE=0: the main thread alone mixes, as before (measurements; -1 unread)
 };
 
@@ -883,6 +884,8 @@ static void render_all(AppAudio *a, f32 *out, u32 frames)
     uiplayer_render_add(a->ui, out, frames);
     tv_render_add(a->tv, out, frames, a->tv_vol);
     uisfx_render_add(a->sfx, out, frames);
+    if (a->mono)
+        for (u32 i = 0; i < frames; i++) out[2 * i] = out[2 * i + 1] = 0.5F * (out[2 * i] + out[2 * i + 1]);
 }
 
 
@@ -2883,6 +2886,7 @@ void app_audio_frame(AppAudio *a, FSession *s, u64 final_tick, const LocalSettin
     a->mix.bus_vol[AU_BUS_MUSIC] *= duck;   // (the games' / the shell's music; the TV's own sound is mixed at the unducked level)
     uiplayer_volumes(a->ui, a->mix.master, a->mix.bus_vol[AU_BUS_SFX]);
     uisfx_set(a->sfx, set->ui_sfx && set->sound, a->mix.master, a->mix.bus_vol[AU_BUS_SFX]);
+    a->mono = set->audio_mono;
     packplay_volumes(a->pack, a->mix.master, a->mix.bus_vol[AU_BUS_SFX], a->mix.bus_vol[AU_BUS_MUSIC]);
     if (!a->stream) return;   // offline: the caller renders
     atomic_store(&a->dev_rescue_ok, rescue_ok(a));

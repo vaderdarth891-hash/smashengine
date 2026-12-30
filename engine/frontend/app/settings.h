@@ -100,6 +100,7 @@ typedef struct LocalSettings {
     bool normalize_music;
     // the high-level UI's own sounds (uisfx.h: buttons, backing out, PLAY, DAY / NIGHT, the import loop; data/ui_sfx.toml): on by default
     bool ui_sfx;
+    bool audio_mono;   // left and right mixed into both (SETTINGS > AUDIO, "OUTPUT")
     // the character select's Brawl, Smash 4 and Ultimate cells (models.h MODELS_PORTRAIT_*): the
     // portraits derived from the full-body renders (default) or the games' own cell art, and an effect
     s32 portrait_effect;

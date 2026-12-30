@@ -49,6 +49,7 @@ LocalSettings settings_default(void)
     s.sound = true;
     s.normalize_music = true;
     s.ui_sfx = true;
+    s.audio_mono = false;
     s.vol_master = 80;
     s.vol_sfx = 100;
     s.vol_voice = 100;
@@ -84,7 +85,7 @@ static const Field kFields[] = {
     FB("layer.root", layers.root), FB("layer.cliffcatch", layers.cliffcatch), FB("layer.floor_link", layers.floor_link),
     FB("layer.bones", layers.bones), FB("layer.hurtboxes", layers.hurtboxes), FB("layer.hitboxes", layers.hitboxes),
     FB("sound", sound), FI("vol.master", vol_master), FI("vol.sfx", vol_sfx), FI("vol.voice", vol_voice),
-    FI("vol.music", vol_music), FB("ui_sfx", ui_sfx), FI("xg_hit_sound", xg_hit_sound),
+    FI("vol.music", vol_music), FB("ui_sfx", ui_sfx), FB("audio_mono", audio_mono), FI("xg_hit_sound", xg_hit_sound),
     FI("css.portrait_effect", portrait_effect), FB("css.portrait_game_art", portrait_game_art),
     FI("css.portrait_style", portrait_style), FI("css.portrait_light", portrait_light),
     FI("css.portrait_size", portrait_size), FI("css.portrait_size_from", portrait_size_from),

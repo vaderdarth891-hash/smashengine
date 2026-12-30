@@ -81,6 +81,7 @@ static const Row kRows[] = {
     // is the one to play on. Their settings.ini keys are still read and written.)
     // AUDIO
     BOOLW(OV_AUDIO, "SOUND", sound, "ON", "MUTED", "EVERYTHING ON OR OFF AT ONCE; THE VOLUMES ARE KEPT"),
+    BOOLW(OV_AUDIO, "OUTPUT", audio_mono, "MONO", "STEREO", "MONO: LEFT AND RIGHT MIXED, THE SAME SOUND ON BOTH SIDES"),
     PCTROW(OV_AUDIO, "MASTER VOLUME", vol_master, "ALL OF THIS COMPUTER'S SOUND"),
     PCTROW(OV_AUDIO, "MUSIC", vol_music, "THE MENUS' AND STAGES' MUSIC"),
     PCTROW(OV_AUDIO, "EFFECTS", vol_sfx, "HITS, STEPS, ITEMS AND THE MENUS' SOUNDS"),

@@ -961,7 +961,7 @@ bool ssb64_stage_model_load(SSB64StageModel *m, s32 gkind, char *err, size_t err
             memcpy(vstate[i][d->nvar], cur, sizeof cur[0] * (size_t)d->nmobj);
             d->nvar++;
         }
-        d->mat_live = d->nvar > 0 && gkind != SSB64_GR_YOSTER && gkind != SSB64_GR_YOSTER_SMALL;
+        d->mat_live = d->nvar > 0;
     }
 
     // the parts: every DObj at rest, then its material variants from the same RDP state

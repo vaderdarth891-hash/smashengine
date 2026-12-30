@@ -408,7 +408,7 @@ static s32 tile_texture(Gbi *g, u32 t, u16 *tw, u16 *th)
         else map_t = (1u << tl->maskt) < h;
     }
     if (w > 1024 || h > 1024 || w == 0 || h == 0) return -1;
-    u32 line = (u32)tl->line * 8;
+    u32 line = (u32)tl->line * (tl->siz == G_IM_SIZ_32b ? 16 : 8);   // (32-bit: see the tile load)
     if (!line) line = (w * siz_bits(tl->siz) + 63) / 64 * 8;
     u32 key = 2166136261u;
     u32 src0 = tmem_src(s, (u32)tl->tmem * 8);
@@ -953,10 +953,11 @@ static void exec(Gbi *g, u32 w0, u32 w1, u32 *pc, bool *stop)
             u32 rows = ((lrt - ult) >> 2) + 1;
             l.uls = (u16)(uls >> 2);
             l.ult = (u16)(ult >> 2);
-            l.line = t->line;
+            // a 32-bit texel is split over TMEM's two halves, so SetTile's line counts only half of a row
+            l.line = (u16)(t->line * (s->timg_siz == G_IM_SIZ_32b ? 2 : 1));
             l.src = s->timg;
             l.row_bytes = ((u32)s->timg_w * siz_bits(s->timg_siz) + 7) / 8;
-            l.tmem_end = (u16)(t->tmem + rows * t->line);
+            l.tmem_end = (u16)(t->tmem + rows * l.line);
             (void)lrs;
         }
         // Newest last; drop older loads this one fully covers.

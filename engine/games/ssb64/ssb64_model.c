@@ -732,6 +732,7 @@ static void mat_state(const StageDObj *d, const AMach *mm, GbiMObj *out)
 #define STAGE_HEADS 4
 static void dobj_part(Gbi *h, RmModel *rm, const StageDObj *d, const GbiMObj *mobjs, bool zb, bool linked, s32 *out)
 {
+    for (u32 k = 0; k < STAGE_HEADS; k++) out[k] = -1;   // unused slots must not mean part 0
     for (u32 hd = 0; hd < STAGE_HEADS; hd++) {
         out[hd] = -1;
         if (!linked && hd) break;
@@ -1069,7 +1070,7 @@ const SSB64StageFrame *ssb64_stage_eval(SSB64StageModel *m, u32 frame)
                     mat_state(d, &an->mm[i * GBI_MOBJ_MAX], cur);
                     u32 key = mat_key(cur, d->nmobj);
                     for (u32 v = 0; v < d->nvar; v++)
-                        if (d->var_key[v] == key && d->var_part[v][hd] >= 0 && 0) part = d->var_part[v][hd];
+                        if (d->var_key[v] == key && d->var_part[v][hd] >= 0) part = d->var_part[v][hd];
                 }
                 if (part >= 0 && an->fr.nparts[d->layer] < SM_ARRAY_COUNT(an->parts[0])) an->parts[d->layer][an->fr.nparts[d->layer]++] = (u32)part;
             }

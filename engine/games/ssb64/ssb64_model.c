@@ -1064,7 +1064,7 @@ const SSB64StageFrame *ssb64_stage_eval(SSB64StageModel *m, u32 frame)
                 StageDObj *d = &an->d[i];
                 if (d->pre != (pass == 0)) continue;
                 s32 part = d->part[hd];
-                if (d->mat_live) {
+                if (d->mat_live && 0) {
                     GbiMObj cur[GBI_MOBJ_MAX];
                     mat_state(d, &an->mm[i * GBI_MOBJ_MAX], cur);
                     u32 key = mat_key(cur, d->nmobj);

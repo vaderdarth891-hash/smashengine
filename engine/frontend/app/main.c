@@ -4269,7 +4269,7 @@ static struct { bool on, results, won; int step; } s_ladder;
 // The Yoshi Team as the original has it (decomp sc1pgame.c): the six colours shuffled, that order three times over, 18
 // in all, each defeated one replaced by the next. Three are out at once; an enemy port holds 2 stocks while more wait.
 #define YOSHI_TEAM 18
-static struct { bool set; int order[6], next, pool, down, stocks[SM_MAX_PORTS]; } s_yoshi;
+static struct { bool set; int order[6], next, pool, stocks[SM_MAX_PORTS]; } s_yoshi;
 
 static bool ladder_is_yoshi(void) { return kLadder[s_ladder.step].n == 3 && kLadder[s_ladder.step].kind[0] == 6; }
 
@@ -4280,7 +4280,7 @@ static void yoshi_frame(App *a)
     MatchDesc *d = &a->local->st.desc;
     if (!s_yoshi.set) {
         if (w->rules.stocks[1] != kLadder[s_ladder.step].stocks) return;   // (the match's stocks aren't dealt yet)
-        s_yoshi.set = true, s_yoshi.down = 0;
+        s_yoshi.set = true;
         if (!ladder_is_yoshi()) {   // as the original: every enemy has one stock
             for (int i = 1; i <= kLadder[s_ladder.step].n; i++) w->rules.stocks[i] = 1;
             return;
@@ -4290,12 +4290,18 @@ static void yoshi_frame(App *a)
             w->rules.stocks[i] = 2, s_yoshi.stocks[i] = 2;
         }
         s_yoshi.next = 3, s_yoshi.pool = YOSHI_TEAM - 3;
+        for (int i = 0; i < YOSHI_TEAM; i++) ladder_yoshi_icon[i] = s_yoshi.order[i % 6];
+        ladder_yoshi_count = YOSHI_TEAM;
         return;
     }
     if (!ladder_is_yoshi()) return;
     for (int i = 1; i <= 3; i++) {
         if (w->rules.stocks[i] >= s_yoshi.stocks[i]) continue;
-        s_yoshi.down++;
+        for (int k = 0; k < ladder_yoshi_count; k++)   // the defeated one's icon goes
+            if (ladder_yoshi_icon[k] == d->slot[i].costume) {
+                memmove(&ladder_yoshi_icon[k], &ladder_yoshi_icon[k + 1], (size_t)(--ladder_yoshi_count - k) * sizeof(int));
+                break;
+            }
         if (s_yoshi.pool > 0 && w->rules.stocks[i] > 0) {   // the next one comes in on this port
             d->slot[i].costume = s_yoshi.order[s_yoshi.next++ % 6];
             s_yoshi.pool--;
@@ -4360,6 +4366,7 @@ static bool ladder_start(App *a, char *err, size_t errlen)
     a->quick_game = game, a->quick_stage_game = sg, a->cpu_lanes = lanes, a->quick_stage_name = stage;
     s_ladder.results = false;
     s_yoshi.set = false;
+    ladder_yoshi_count = 0;
     for (int i = 0; i < 6; i++) s_yoshi.order[i] = i;
     for (int i = 5; i > 0; i--) {   // a new order each time
         const int j = (int)SDL_rand(i + 1), t = s_yoshi.order[i];
@@ -4372,7 +4379,7 @@ static bool ladder_start(App *a, char *err, size_t errlen)
 static void ladder_frame(App *a)
 {
     if (!s_ladder.on) return;
-    if (!a->local) { s_ladder.on = false; return; }   // (STOP GAME)
+    if (!a->local) { s_ladder.on = false, ladder_yoshi_count = 0; return; }   // (STOP GAME)
     yoshi_frame(a);
     if (a->local->st.phase == SESSION_RESULTS) {
         s_ladder.results = true, s_ladder.won = a->local->st.stats.winner == 0;
@@ -4383,6 +4390,7 @@ static void ladder_frame(App *a)
     session_stop(a, NULL);
     if (s_ladder.step >= (int)SM_ARRAY_COUNT(kLadder)) {
         s_ladder.on = false;
+        ladder_yoshi_count = 0;
         shell_message(&a->shell, "1P GAME CLEAR!");
         return;
     }
@@ -6382,11 +6390,6 @@ static void render(App *a, f32 alpha, const char *capture_path)
     if (prclient_enabled() || a->replay.on || a->pthud.marker_n || a->bots_idle || a->pthud.speed[0] || prclient_sound_off() || a->pthud.rot[0][0])   // the playtest's line (playtest.h)
         pt_hud_draw(&a->pthud, &a->replay, s ? s->st.tick : 0, SDL_GetTicksNS(), ux0, uy0, ux1, &a->hud_dl);
     notes_hud_draw(&a->hud_dl, ux0, uy0, ux1, uy1, SDL_GetTicksNS());   // (the playtest notes' badge and transcript: notes.h)
-    if (s_ladder.on && s && s == a->local && s->st.phase == SESSION_MATCH && ladder_is_yoshi() && s_yoshi.set) {   // top left
-        char left[32];
-        snprintf(left, sizeof left, "YOSHIS LEFT: %d", YOSHI_TEAM - s_yoshi.down);
-        uidl_text_face(&a->hud_dl, UI_FACE_TEXT, ux0 + 6.0F, uy0 + 6.0F, 7.0F, 0xFFFFFFFFu, left);
-    }
     ui_render_draw(&a->hud_dl, w, h);
     // the stage game's own match end (gameend.h: Ultimate's ink and card, Smash 4's white), over the match and its HUD
     if (s && !look_pres(a) && !vs_unseen(a)) gameend_present(s, alpha, 0, 0, (s32)w, (s32)h);

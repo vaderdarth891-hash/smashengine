@@ -318,6 +318,7 @@ s32 hud_players(const FSession *s, HudPlayer *out, s32 max)
         }
         p->percent = e->fighter.percent;
         p->stocks = p->out ? 0 : w->rules.stocks[port];
+        if ((sm_port_loadout(w, port) & 0xF0) == 0xE0 && p->stocks > 1) p->stocks = 1;   // (1P Yoshi Team: the 2nd is its replacement)
         p->color = ui_player_color(port);
         p->e = e;
         p->name = fighter_label(s, e);

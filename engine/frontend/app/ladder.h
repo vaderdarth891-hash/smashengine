@@ -5,3 +5,6 @@
 extern int ladder_first;   // testing: the fight to start at, 0 the first
 extern int ladder_pick;    // the player's fighter (SSB64 kind)
 extern int ladder_level;   // CPU level, 1..9
+// The Yoshi Team's undefeated members (their colours, in order), drawn as stock icons at the top left; count 0: no team fight.
+#define LADDER_YOSHIS 18
+extern int ladder_yoshi_icon[LADDER_YOSHIS], ladder_yoshi_count;

@@ -88,8 +88,6 @@ static void unpack_rgba(u32 c, u8 out[4])
     out[3] = (u8)c;
 }
 
-int ssb64_gbi_trace;   // temporary: log which images a stage loads
-
 bool gbi_mobj_init(const GbiMem *m, u32 sub, GbiMObj *mo)
 {
     memset(mo, 0, sizeof *mo);
@@ -1005,7 +1003,6 @@ static void exec(Gbi *g, u32 w0, u32 w1, u32 *pc, bool *stop)
         g->dirty = true;
         break;
     case G_SETTIMG:
-        if (ssb64_gbi_trace) fprintf(stderr, "YT   img %08x (cmd %08x)\n", (unsigned)w1, (unsigned)w0);
         s->timg_fmt = (u8)((w0 >> 21) & 7);
         s->timg_siz = (u8)((w0 >> 19) & 3);
         s->timg_w = (u16)((w0 & 0xFFF) + 1);

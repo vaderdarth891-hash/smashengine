@@ -983,18 +983,7 @@ bool ssb64_stage_model_load(SSB64StageModel *m, s32 gkind, char *err, size_t err
             }
             Gbi before[STAGE_HEADS];
             memcpy(before, g, sizeof before);
-            extern int ssb64_gbi_trace;
-            ssb64_gbi_trace = gkind == SSB64_GR_YOSTER;
-            if (ssb64_gbi_trace) {
-                fprintf(stderr, "YT dobj %u layer %d dl %08x pos %.0f %.0f mobjs %d variants %d\n", i, L, (unsigned)d->dl, d->t.x, d->t.y, (int)d->nmobj, (int)d->nvar);
-                for (s32 k = 0; k < d->nmobj; k++) {
-                    fprintf(stderr, "YT  mobj %d tex %d %d pal %d", (int)k, (int)d->mobj[k].texture_id_curr, (int)d->mobj[k].texture_id_next, (int)d->mobj[k].palette_id);
-                    for (u32 v = 0; v < d->nvar; v++) fprintf(stderr, " | %d %d %d", (int)vstate[i][v][k].texture_id_curr, (int)vstate[i][v][k].texture_id_next, (int)vstate[i][v][k].palette_id);
-                    fprintf(stderr, "\n");
-                }
-            }
             dobj_part(g, &m->rm, d, d->mobj, zb, linked, d->part);
-            ssb64_gbi_trace = 0;
             for (u32 v = 0; v < d->nvar; v++) {
                 Gbi gv[STAGE_HEADS];
                 memcpy(gv, before, sizeof gv);

@@ -701,7 +701,6 @@ static bool can_target(World *w, const Entity *atk, const Entity *vic)
 {
     const SSB64Ext *ax = (const SSB64Ext *)atk->game_ext, *vx = (const SSB64Ext *)vic->game_ext;
     if (atk->kind != SM_KIND_FIGHTER) return false;
-    if (ssb64_teammates(w, atk, vic)) return false;
     if (vx->capture_partner == entity_index(w, atk)) return false;    // the fighter holding me
     if (ax->is_catchstatus) return false;                              // grab boxes: the Grab phase
     if (ax->throw_partner >= 0 && ax->throw_partner == entity_index(w, vic)) return false;   // my thrower
@@ -969,7 +968,6 @@ static void rules_grab(World *w, Entity *e)
         Entity *o = &w->entities[oi];
         // (one player's bodies never grab each other: the partner testbed's; ARCHITECTURE §2.9)
         if (oi == me || o->kind != SM_KIND_FIGHTER || o->fighter.port == e->fighter.port) continue;
-        if (ssb64_teammates(w, e, o)) continue;
         if (!entity_peer(o, e)) {
             // another game's fighter, or this game's on the other side of a split (sm_xhit.h): its game answers for its body; the nearest in our units
             if (!xg_grab_crossing(w, e, o)) continue;

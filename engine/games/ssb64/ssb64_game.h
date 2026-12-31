@@ -62,15 +62,11 @@ typedef struct SSB64Char {
 
 static inline const SSB64Char *ssb64_char(const World *w, const Entity *e) { return (const SSB64Char *)entity_char(w, e); }
 // 1P GAME's enemy teams (ladder.h): the slot's loadout byte is 0xE0 + d (Yoshi Team) or 0xD0 + d (Kirby Team), d the
-// original's difficulty 0..4. Teammates don't hit each other.
+// original's difficulty 0..4. Team attack is on, as the original.
 static inline bool ssb64_1p_team(const World *w, const Entity *e)
 {
     const u8 l = sm_entity_loadout(w, e) & 0xF0;
     return l == 0xE0 || l == 0xD0;
-}
-static inline bool ssb64_teammates(const World *w, const Entity *a, const Entity *b)
-{
-    return a != b && a->kind == SM_KIND_FIGHTER && b->kind == SM_KIND_FIGHTER && ssb64_1p_team(w, a) && ssb64_1p_team(w, b);
 }
 // The knockback multiplier of the original's 1P handicaps (ref: decomp sc1pgame.c stage table, dFTCommonDataHandicapTable),
 // relative to the normal handicap 9 (attack 1.09, defence 0.9174312).
@@ -400,6 +396,7 @@ const StateDef *ssb64_entry_common_state(s32 status);
 const StateDef *ssb64_entry_state(s32 fkind, s32 status);
 // Kirby's hat: the model part joint 6 shows by default, for the ability he has copied (FTKirbyCopy.copy_modelpart_id; 0 none).
 s32 ssb64_kirby_hat_part(const Entity *kirby);
+void ssb64_kirby_give_copy(Entity *e, s32 kind);
 
 // --- hits (ssb64_hit.c) ------------------------------------------------------------------------
 extern const HitRules kSSB64HitRules;

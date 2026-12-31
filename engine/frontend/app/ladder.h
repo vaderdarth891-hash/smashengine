@@ -8,3 +8,4 @@ extern int ladder_level;   // CPU level, 1..9
 // The Yoshi Team's undefeated members (their colours, in order), drawn as stock icons at the top left; count 0: no team fight.
 #define LADDER_YOSHIS 18
 extern int ladder_yoshi_icon[LADDER_YOSHIS], ladder_yoshi_count;
+extern int ladder_icon_kind;   // whose stock icons those are: 6 Yoshi, 8 Kirby

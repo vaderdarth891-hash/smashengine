@@ -201,6 +201,8 @@
 #include "shaderjob.h"
 #include "gameprep.h"
 #include "ladder.h"
+#include "ssb64_game.h"
+#include "ssb64_states.h"
 #include "storage.h"
 #include "postfx.h"
 #include "perfgl.h"
@@ -4260,58 +4262,88 @@ static const LadderFight kLadder[] = {   // kinds: 0 Mario, 1 Fox, 2 DK, 3 Samus
     { "CASTLE",     2, { 0, 4 },    2 },
     { "SAFFRON",    1, { 9 },       2 },
     { "JUNGLE",     1, { 2 },       2 },
-    { "DREAM LAND", 3, { 8, 8, 8 }, 2 },
+    { "DREAM LAND", 2, { 8, 8 },    2 },
     { "ZEBES",      1, { 3 },       2 },
     { "META CRYSTAL", 1, { 0 },     2 },   // Metal Mario's stage (a normal Mario stands in for now)
 };
 static struct { bool on, results, won; int step; } s_ladder;
 
-// The Yoshi Team as the original has it (decomp sc1pgame.c): the six colours shuffled, that order three times over, 18
-// in all, each defeated one replaced by the next. Three are out at once; an enemy port holds 2 stocks while more wait.
-#define YOSHI_TEAM 18
-static struct { bool set; int order[6], next, pool, stocks[SM_MAX_PORTS]; } s_yoshi;
+// The team fights as the original has them (decomp sc1pgame.c). Yoshi Team: the six colours shuffled, that order three
+// times over, 18 in all, three out at once. Kirby Team: 8 in all, two at once, hats in a fixed order and a random last
+// one; pink, or yellow against a pink Kirby. Each defeated one is replaced; an enemy port holds 2 stocks while more wait.
+#define TEAM_MAX 18
+static struct { bool set; int total, out, next, pool, stocks[SM_MAX_PORTS], color[TEAM_MAX], hat[TEAM_MAX], give[SM_MAX_PORTS]; } s_team;
 
-static bool ladder_is_yoshi(void) { return kLadder[s_ladder.step].n == 3 && kLadder[s_ladder.step].kind[0] == 6; }
+// The fight's team size (0: not a team fight).
+static int ladder_team(void)
+{
+    const LadderFight *f = &kLadder[s_ladder.step];
+    return f->n > 1 && f->kind[0] == 6 ? 18 : f->n > 1 && f->kind[0] == 8 ? 8 : 0;
+}
 
-static void yoshi_frame(App *a)
+static void team_deal(void)
+{
+    static const int kHat[7] = { 0, 2, 5, 3, 6, 1, 9 };   // Mario, DK, Link, Samus, Yoshi, Fox, Pikachu
+    int order[6] = { 0, 1, 2, 3, 4, 5 };
+    for (int i = 5; i > 0; i--) {   // a new order each time
+        const int j = (int)SDL_rand(i + 1), t = order[i];
+        order[i] = order[j], order[j] = t;
+    }
+    memset(&s_team, 0, sizeof s_team);
+    s_team.total = ladder_team();
+    s_team.out = kLadder[s_ladder.step].n;
+    for (int i = 0; i < s_team.total; i++) {
+        s_team.color[i] = s_team.total == 18 ? order[i % 6] : ladder_pick == 8 ? 1 : 0;
+        s_team.hat[i] = s_team.total == 8 ? (i < 7 ? kHat[i] : (int)SDL_rand(LADDER_FIGHTERS)) : -1;
+    }
+}
+
+static void team_frame(App *a)
 {
     if (a->local->st.phase != SESSION_MATCH) return;
     World *w = &a->local->sim.world;
     MatchDesc *d = &a->local->st.desc;
-    if (!s_yoshi.set) {
+    if (!s_team.set) {
         if (w->rules.stocks[1] != kLadder[s_ladder.step].stocks) return;   // (the match's stocks aren't dealt yet)
-        s_yoshi.set = true;
-        if (!ladder_is_yoshi()) {   // as the original: every enemy has one stock
+        s_team.set = true;
+        if (!s_team.total) {   // as the original: every enemy has one stock
             for (int i = 1; i <= kLadder[s_ladder.step].n; i++) w->rules.stocks[i] = 1;
             return;
         }
-        for (int i = 1; i <= 3; i++) {
-            d->slot[i].costume = s_yoshi.order[i - 1];
-            w->rules.stocks[i] = 2, s_yoshi.stocks[i] = 2;
+        for (int i = 1; i <= s_team.out; i++) {
+            d->slot[i].costume = s_team.color[i - 1];
+            s_team.give[i] = s_team.hat[i - 1] + 1;   // (0: none to give)
+            w->rules.stocks[i] = 2, s_team.stocks[i] = 2;
         }
-        s_yoshi.next = 3, s_yoshi.pool = YOSHI_TEAM - 3;
-        for (int i = 0; i < YOSHI_TEAM; i++) ladder_yoshi_icon[i] = s_yoshi.order[i % 6];
-        ladder_yoshi_count = YOSHI_TEAM;
-        return;
+        s_team.next = s_team.out, s_team.pool = s_team.total - s_team.out;
+        ladder_icon_kind = kLadder[s_ladder.step].kind[0];
+        for (int i = 0; i < s_team.total; i++) ladder_yoshi_icon[i] = s_team.color[i];
+        ladder_yoshi_count = s_team.total;
     }
-    if (!ladder_is_yoshi()) return;
-    for (int i = 1; i <= 3; i++) {
-        if (w->rules.stocks[i] >= s_yoshi.stocks[i]) continue;
+    if (!s_team.total) return;
+    for (int i = 1; i <= s_team.out; i++) {
+        Entity *e = player_active(w, i);
+        const bool back = e && e->sm.id >= SSB64_ST_REBIRTHDOWN && e->sm.id <= SSB64_ST_REBIRTHWAIT;
+        // the hat goes on the first Kirby at once, on a replacement when it comes back
+        if (s_team.give[i] > 0 && e) ssb64_kirby_give_copy(e, s_team.give[i] - 1), s_team.give[i] = 0;
+        else if (s_team.give[i] < 0 && back) ssb64_kirby_give_copy(e, -s_team.give[i] - 1), s_team.give[i] = 0;
+        if (w->rules.stocks[i] >= s_team.stocks[i]) continue;
         for (int k = 0; k < ladder_yoshi_count; k++)   // the defeated one's icon goes
             if (ladder_yoshi_icon[k] == d->slot[i].costume) {
                 memmove(&ladder_yoshi_icon[k], &ladder_yoshi_icon[k + 1], (size_t)(--ladder_yoshi_count - k) * sizeof(int));
                 break;
             }
-        if (s_yoshi.pool > 0 && w->rules.stocks[i] > 0) {   // the next one comes in on this port
-            d->slot[i].costume = s_yoshi.order[s_yoshi.next++ % 6];
-            s_yoshi.pool--;
-            if (s_yoshi.pool > 0) w->rules.stocks[i] = 2;
+        if (s_team.pool > 0 && w->rules.stocks[i] > 0) {   // the next one comes in on this port
+            d->slot[i].costume = s_team.color[s_team.next];
+            s_team.give[i] = -(s_team.hat[s_team.next] + 1);
+            s_team.next++, s_team.pool--;
+            if (s_team.pool > 0) w->rules.stocks[i] = 2;
         }
-        s_yoshi.stocks[i] = w->rules.stocks[i];
+        s_team.stocks[i] = w->rules.stocks[i];
     }
-    if (s_yoshi.pool == 0)   // nobody left waiting: those out are the last
-        for (int i = 1; i <= 3; i++)
-            if (w->rules.stocks[i] > 1) w->rules.stocks[i] = 1, s_yoshi.stocks[i] = 1;
+    if (s_team.pool == 0)   // nobody left waiting: those out are the last
+        for (int i = 1; i <= s_team.out; i++)
+            if (w->rules.stocks[i] > 1) w->rules.stocks[i] = 1, s_team.stocks[i] = 1;
 }
 _Static_assert(SM_ARRAY_COUNT(kLadder) == LADDER_FIGHTS, "ladder.h counts the fights");
 
@@ -4348,13 +4380,13 @@ static bool ladder_start(App *a, char *err, size_t errlen)
         a->quick_game = a->quick_stage_game = MGAME_SSB64;
         a->nplayers = f->n + 1;
         a->cpu_lanes = ((1u << f->n) - 1u) << 1;
-        a->cpu_level = ladder_level;
+        a->cpu_level = ladder_level + (f->n > 1 && f->kind[0] == 8 && ladder_level < 9);   // (Kirby Team: more aggressive)
         a->stocks_arg = f->stocks;
         a->quick_stage_name = f->stage;
         s_metal_mario = strcmp(f->stage, "META CRYSTAL") == 0;
         static const u8 kDiff[9] = { 0, 0, 1, 1, 2, 3, 3, 4, 4 };   // CPU level -> the original's difficulty
         const u8 d = kDiff[(ladder_level - 1) % 9];
-        s_team_loadout = f->n == 3 && f->kind[0] == 6 ? (u8)(0xE0 + d) : f->n == 3 && f->kind[0] == 8 ? (u8)(0xD0 + d) : 0;
+        s_team_loadout = ladder_team() == 18 ? (u8)(0xE0 + d) : ladder_team() == 8 ? (u8)(0xD0 + d) : 0;
         ok = session_start_local(a, err, errlen);
         s_metal_mario = false;
         s_team_loadout = 0;
@@ -4365,13 +4397,8 @@ static bool ladder_start(App *a, char *err, size_t errlen)
     a->quick = quick, a->stage_select = select, a->nplayers = np, a->cpu_level = level, a->stocks_arg = stocks;
     a->quick_game = game, a->quick_stage_game = sg, a->cpu_lanes = lanes, a->quick_stage_name = stage;
     s_ladder.results = false;
-    s_yoshi.set = false;
     ladder_yoshi_count = 0;
-    for (int i = 0; i < 6; i++) s_yoshi.order[i] = i;
-    for (int i = 5; i > 0; i--) {   // a new order each time
-        const int j = (int)SDL_rand(i + 1), t = s_yoshi.order[i];
-        s_yoshi.order[i] = s_yoshi.order[j], s_yoshi.order[j] = t;
-    }
+    team_deal();
     return ok;
 }
 
@@ -4380,7 +4407,7 @@ static void ladder_frame(App *a)
 {
     if (!s_ladder.on) return;
     if (!a->local) { s_ladder.on = false, ladder_yoshi_count = 0; return; }   // (STOP GAME)
-    yoshi_frame(a);
+    team_frame(a);
     if (a->local->st.phase == SESSION_RESULTS) {
         s_ladder.results = true, s_ladder.won = a->local->st.stats.winner == 0;
         return;

@@ -313,6 +313,7 @@ static void draw_panel(const HgState *g, const HudPlayer *p, const World *w, u32
 }
 
 int ladder_yoshi_icon[LADDER_YOSHIS], ladder_yoshi_count;
+int ladder_icon_kind = 6;
 
 static bool ssb64_hud(HgState *g, const World *w, const HudPlayer *p, s32 np, u32 t, const struct HudView *v, Models *m, UiDrawList *dl)
 {
@@ -340,7 +341,7 @@ static bool ssb64_hud(HgState *g, const World *w, const HudPlayer *p, s32 np, u3
     // 1P GAME's Yoshi Team: an icon for each one left, two rows at the screen's top left (10, then 8), as the original
     const f32 left = (v->ui_x0 - c.x0) / s, top = (v->ui_y0 - c.y0) / s;
     for (int i = 0; i < ladder_yoshi_count; i++)
-        put(dl, m, &c, UI_IMG_SSB64_HUD(SSB64_HUD_STOCK_ID(6, ladder_yoshi_icon[i])),
+        put(dl, m, &c, UI_IMG_SSB64_HUD(SSB64_HUD_STOCK_ID(ladder_icon_kind, ladder_yoshi_icon[i])),
             left + 10.0F + (f32)(i % 10) * 10.5F, top + 10.0F + (f32)(i / 10) * 11.0F, 1.0F, 0xFFFFFFFFu);
     return true;
 }

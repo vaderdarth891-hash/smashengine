@@ -1235,7 +1235,6 @@ static void item_detect_attacks(World *w, Entity *it)
         if (ft->kind != SM_KIND_FIGHTER || ft->game != SM_GAME_SSB64) continue;
         SSB64Ext *fx = ssb64_ext(ft);
         if ((ft == owner && !x->is_damage_all) || fx->is_catchstatus || fx->is_ghost) continue;
-        if (owner && ssb64_teammates(w, owner, ft)) continue;
         if (owner && fx->throw_partner >= 0 && &w->entities[fx->throw_partner] == owner) continue;
         for (s32 i = 0; i < SM_HITBOXES; i++) {
             const Hitbox *hb = &ft->hit.hb[i];

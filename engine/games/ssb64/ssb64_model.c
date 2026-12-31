@@ -395,7 +395,7 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
         // Donkey Kong's waist (joint 5, the fur trunks between his belly and his thighs) is wound against the back-face cull it is drawn with:
         // the select pose shows a hole where it is, and with the cull removed it fills with no stray faces. Drawn two-sided (the cull comes back
         // for the next joint). Why the original shows it is not known.
-        const bool two_sided = d->kind == 2 && j == 5;   // nFTKindDonkey
+        const bool two_sided = d->kind == 2;   // nFTKindDonkey
         if (two_sided) st0.geom &= ~0x400u;              // (G_CULL_BACK)
         GbiMObj mo0[GBI_MOBJ_MAX];
         s32 nmo0 = g.nmobj;

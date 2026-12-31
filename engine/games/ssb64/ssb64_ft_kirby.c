@@ -621,7 +621,7 @@ void ssb64_kirby_init(Entity *e)
     PVK(e)->copylink_boomerang = -1;
 }
 
-void ssb64_kirby_give_copy(Entity *e, s32 kind) { PVK(e)->copy_id = kind; }   // (the 1P Kirby Team)
+void ssb64_kirby_give_copy(Entity *e, s32 kind) { PVK(e)->copy_id = kind; PVK(e)->is_ignore_losecopy = kind != 8; }   // (1P Kirby Team: kept for good)
 
 // ref: ftKirbySpecialNInitPassiveVars: the charges of the ability just left
 static void init_passive_vars(Entity *e)

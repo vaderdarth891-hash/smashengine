@@ -12132,7 +12132,7 @@ bool models_draw_world_ssb64(Models *m, const World *w, const World *prev, f32 a
     for (int L = 0; L < 2; L++) {
         if (!sf->nparts[L]) continue;
         gpuprof_section(L == 1 ? GP_STAGE : GP_STAGE_BG);
-        v.no_depth = L != 1 && gkind != SSB64_GR_HYRULE && gkind != SSB64_GR_METAL && gkind != SSB64_GR_JUNGLE;
+        v.no_depth = L != 1 && gkind != SSB64_GR_HYRULE && gkind != SSB64_GR_METAL && gkind != SSB64_GR_JUNGLE && gkind != SSB64_GR_YAMABUKI;
         stage_mesh_draw(se->gpu, sf->parts[L], sf->nparts[L], sf->pal, sf->npal, &v, L, L == 0, 0);
         m->stats.draws++;
     }
@@ -12157,7 +12157,7 @@ bool models_draw_world_ssb64(Models *m, const World *w, const World *prev, f32 a
     for (int L = 2; L < SSB64_STAGE_LAYERS; L++) {
         if (!sf->nparts[L] || (L == 2 && fence_first)) continue;
         gpuprof_section(GP_STAGE_FG);
-        v.no_depth = (!(gkind == SSB64_GR_HYRULE && L == 3) && gkind != SSB64_GR_METAL && gkind != SSB64_GR_JUNGLE) && gkind != SSB64_GR_YOSTER && gkind != SSB64_GR_YOSTER_SMALL;   // Hyrule's front pieces cover only what is behind them
+        v.no_depth = (!(gkind == SSB64_GR_HYRULE && L == 3) && gkind != SSB64_GR_METAL && gkind != SSB64_GR_JUNGLE && gkind != SSB64_GR_YAMABUKI) && gkind != SSB64_GR_YOSTER && gkind != SSB64_GR_YOSTER_SMALL;   // Hyrule's front pieces cover only what is behind them
         stage_mesh_draw(se->gpu, sf->parts[L], sf->nparts[L], sf->pal, sf->npal, &v, L, false, 0);
         m->stats.draws++;
     }

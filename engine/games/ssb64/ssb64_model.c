@@ -991,7 +991,7 @@ bool ssb64_stage_model_load(SSB64StageModel *m, s32 gkind, char *err, size_t err
                 dobj_part(gv, &m->rm, d, vstate[i][v], zb, linked, d->var_part[v]);
                 for (int k = 0; k < STAGE_HEADS; k++) unknown += gv[k].unknown_ops - before[k].unknown_ops;
             }
-            if (((gkind == SSB64_GR_YOSTER || gkind == SSB64_GR_YOSTER_SMALL) && L >= 2) || (gkind == SSB64_GR_PUPUPU && L == 2) || (gkind == SSB64_GR_HYRULE && (L == 0 || L == 3)) || ((gkind == SSB64_GR_METAL || gkind == SSB64_GR_JUNGLE) && L != 1))   // depth tested and written
+            if (((gkind == SSB64_GR_YOSTER || gkind == SSB64_GR_YOSTER_SMALL) && L >= 2) || (gkind == SSB64_GR_PUPUPU && L == 2) || (gkind == SSB64_GR_HYRULE && (L == 0 || L == 3)) || ((gkind == SSB64_GR_METAL || gkind == SSB64_GR_JUNGLE || gkind == SSB64_GR_YAMABUKI) && L != 1))   // depth tested and written
                 for (int hd = 0; hd < STAGE_HEADS; hd++)
                     for (u32 v = 0; v <= d->nvar; v++) {
                         const s32 p = v ? d->var_part[v - 1][hd] : d->part[hd];

@@ -437,17 +437,6 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
                 memcpy(g.mobj, mo0, sizeof g.mobj);
                 m->part[j][mp][tx] = (s16)decode_part(&g, &gm, &ps, j, costume, tex_mobj[j], tx, tex_mobj2[j], 0);
                 if (mp == 0 && tx == 0) { after = g.s; have_after = true; }
-                if (d->kind == 2 && mp == 0 && tx == 0) {   // temporary: DK's pieces and whose points they use
-                    const s32 pt = m->part[j][mp][tx];
-                    u32 per[256] = { 0 }, nv = 0;
-                    for (u32 k = 0; pt >= 0 && k < m->rm.p[pt].ndraws; k++) {
-                        const RmDraw *dr = &m->rm.d[m->rm.p[pt].first_draw + k];
-                        for (u32 v = 0; v < dr->count; v++) per[m->rm.v[dr->first + v].bone]++, nv++;
-                    }
-                    fprintf(stderr, "DK joint %d two %d dl %08x tris %u:", j, (int)ps.two_list, (unsigned)ps.dl, (unsigned)(nv / 3));
-                    for (int b = 0; b < 256; b++) if (per[b]) fprintf(stderr, " slot%d=%u", b, (unsigned)per[b]);
-                    fprintf(stderr, "\n");
-                }
             }
         }
         if (skel_v) {
@@ -469,8 +458,6 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
         if (have_after) g.s = after; // continue with the state the default part leaves
         if (two_sided) g.s.geom |= 0x400u;
     }
-    if (d->kind == 2)   // temporary: no culling on any of DK
-        for (u32 k = 0; k < m->rm.nd; k++) m->rm.d[k].flags &= ~(u32)(RM_CULL_BACK | RM_CULL_FRONT);
     free_mem(&gm);
     m->load_ms = (f32)(now_ms() - t0);
     if (g.unknown_ops) fprintf(stderr, "ssb64 model %s: %u unknown GBI ops\n", d->name, g.unknown_ops);

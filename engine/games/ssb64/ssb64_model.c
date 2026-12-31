@@ -164,7 +164,7 @@ static SSB64PartTimeline scan_script(const GbiMem *gm, u32 entry)
 // (ref: ftDisplayMainDrawDefault). The DObjDesc's lists use FTCommonPart.flags; a model part brings its
 // own FTModelPart.flags (ref: src/ft/ftparam.c:ftParamSetModelPartID, parts->flags = modelpart->flags),
 // so a two-list fighter can have one-list model parts (Yoshi's, Bowser's and Mewtwo's heads).
-typedef struct PartSrc { u32 dl, mobjsubs, costume; bool two_list; } PartSrc;
+typedef struct PartSrc { u32 dl, mobjsubs, costume; bool two_list; u32 acc; } PartSrc;   // acc: the costume accessory drawn with this joint, 0 none
 
 // Build the joint's material objects: its MObjSubs with the costume animation at frame = costume,
 // and texture part `tex_mobj` (the MObj index, -1 none) showing texture `tex_id`.
@@ -207,6 +207,18 @@ static s32 decode_part(Gbi *g, const GbiMem *gm, const PartSrc *ps, s32 j, s32 c
     } else {
         gbi_set_mobjs(g, mobjs, nm);
         gbi_run(g, ps->dl, (u8)j);
+    }
+    if (ps->acc) {   // FTAccessPart { joint_id, dl, mobjsubs, costume_matanim_joints }: Jigglypuff's bow and the like
+        const PartSrc a = { rd32(gm, ps->acc + 4), rd32(gm, ps->acc + 8), rd32(gm, ps->acc + 12), false, 0 };
+        if (a.dl) {
+            const GbiState keep = g->s;
+            GbiMObj am[GBI_MOBJ_MAX];
+            const s32 na = build_mobjs(gm, &a, costume, -1, 0, -1, 0, am);
+            gbi_set_mobjs(g, am, na);
+            g->dirty = true;
+            gbi_run(g, a.dl, (u8)j);
+            g->s = keep;
+        }
     }
     rm_part_end(g->out, part);
     return g->out->p[part].ndraws ? (s32)part : -1;
@@ -386,6 +398,8 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
         PartSrc base = { DObjDesc_dl_v(desc), p_mobjsubs ? rd32(&gm, p_mobjsubs + 4u * (u32)i) : 0,
                          p_costume ? rd32(&gm, p_costume + 4u * (u32)i) : 0, m->two_list };
         u32 mpd = mpc ? rd32(&gm, mpc + 4u * (u32)i) : 0;   // FTModelPartDesc*, or none
+        const u32 accp = FTAttributes_accesspart_v(attr);
+        if (accp && m->costume != 0 && m->costume != SSB64_COSTUME_METAL && (s32)rd32(&gm, accp) == j) base.acc = accp;   // alts only
         // The joint's default model part is 0 only when its DObjDesc has a list: a joint whose only
         // lists are model parts (Ness's bat and yo-yo, Link's and Samus's swapped items, Fox's blaster)
         // starts hidden and shows when a motion script sets its part.

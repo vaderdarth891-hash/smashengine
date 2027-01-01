@@ -4457,11 +4457,17 @@ static void ladder_frame(App *a)
     if (!s_ladder.on) return;
     if (!a->local) { s_ladder.on = false, ladder_yoshi_count = 0; return; }   // (STOP GAME)
     team_frame(a);
-    if (a->local->st.phase == SESSION_RESULTS) {
-        s_ladder.results = true, s_ladder.won = a->local->st.stats.winner == 0;
+    // The engine skips the results screen when nobody placed 2nd (allied fights), so watch the match itself end; the
+    // winner stays in the stats. 0xFE: not decided (you quit from the pause menu).
+    const SessionPhase ph = a->local->st.phase;
+    if (ph == SESSION_MATCH) {
+        if (!s_ladder.results) a->local->st.stats.winner = 0xFE;
+        s_ladder.results = true;
         return;
     }
-    if (!s_ladder.results) return;
+    if (!s_ladder.results || ph == SESSION_RESULTS) return;
+    if (a->local->st.stats.winner == 0xFE) { s_ladder.on = false, ladder_yoshi_count = 0; return; }
+    s_ladder.won = a->local->st.stats.winner == 0;
     if (s_ladder.won) s_ladder.step++;
     session_stop(a, NULL);
     if (s_ladder.step >= (int)SM_ARRAY_COUNT(kLadder)) {

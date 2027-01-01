@@ -14911,13 +14911,17 @@ static void data_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, 
     MeshView v;
     memset(&v, 0, sizeof v);
     f32 proj[16], view[16];
-    mesh_mat_perspective(proj, 30.0F, 4.0F / 3.0F, 100.0F, 12800.0F);
+    // the original clips to its viewport; here the same picture goes on past it, as far as the screen allows on both sides of its centre
+    const s32 cx = px + pw / 2, cy = py + ph / 2;
+    const s32 hw = cx < (s32)fb_w - cx ? cx : (s32)fb_w - cx, hh = cy < (s32)fb_h - cy ? cy : (s32)fb_h - cy;
+    const f32 kx = hw > 0 ? 2.0F * (f32)hw / (f32)pw : 1.0F, ky = hh > 0 ? 2.0F * (f32)hh / (f32)ph : 1.0F;
+    mesh_mat_perspective(proj, 2.0F * atanf(tanf(15.0F * DEG) * ky) / DEG, 4.0F / 3.0F * kx / ky, 100.0F, 12800.0F);
     mesh_mat_lookat(view, (Vec3){ 0, 0, 3000 }, (Vec3){ 700, 370, 0 }, (Vec3){ 0, 1, 0 });
     mesh_mat_mul(v.view_proj, proj, view);
     memcpy(v.view, view, sizeof view);
     light_view(&v, 45.0F, 10.0F);
     v.tint[0] = v.tint[1] = v.tint[2] = 1.0F;
-    mesh_viewport(px, py, pw, ph, true);
+    mesh_viewport(cx - hw, cy - hh, 2 * hw, 2 * hh, true);
 
     const Vec3 pos = { 0.0F, -100.0F, 0.0F };
     const Vec3 rot = { 0.0F, fmodf((f32)c->arg[1] * 0.5F, 360.0F) * DEG, 0.0F };

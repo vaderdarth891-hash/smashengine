@@ -97,6 +97,7 @@ typedef enum UiCmdKind {
 // A fighter's series emblem (the character select's player boxes, FRONTEND §3.13 "Series emblems"), by ManifestGame and the session's
 // fighter kind (< 0x200) in that game: the game's own mark (SSB64 FTSprites.emblem, Melee IfAll DmgMrk, Brawl InfMark, Smash 4 mark_60,
 // Ultimate series_1) as a white shape with its coverage in alpha (tint it), through the import cache (ui_art.c ART_SERIES).
+extern int g_ssb64_data_move;   // the special that page's fighter is doing: 0 Up, 1 neutral, 2 Down (models.c)
 // SSB64's DATA > CHARACTERS, each a 320x240 layer (ui_art.c profile_page): part 0 the page, 1..3 a special's input and name; fighter 0..11
 #define UI_IMG_SSB64_PROFILE(part, fighter) (0x27000u + (u32)(part) * 12u + (u32)(fighter))
 #define UI_IMG_SERIES(game, kind) (0x26000u + (u32)(game) * 0x200u + ((u32)(kind) & 0x1FFu))
@@ -164,6 +165,7 @@ enum {
     // results tick << 16 (low 16 bits: the loop's clock); arg[2]: the taunt's age in ticks (low 16 bits) | the turn about the fighter in
     // tenths of a degree << 16. Presentation only: all of it a function of the synced state and the tick.
     UI_MODEL_RESULT_FIGHTER = 13,
+    UI_MODEL_SSB64_DATA = 18,   // SSB64's DATA > CHARACTERS fighter: arg[0] kind, arg[1] ticks since the page turned
     // The profile character select's fighter (ui/cssprofile.c, models.c profile_scene): one player's fighter, live in its own game
     // (any of the five, through the bake machinery the pose studio and the victory screen use), standing in its regular WAIT (idle)
     // loop, seen from the side and framed waist up. arg[0]: kind (low 8 bits) | costume << 8 | port << 16 | UI_MODELF_THEME << 24;

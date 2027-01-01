@@ -1903,13 +1903,15 @@ static ShellAction characters_page(Shell *sh, UiDrawList *dl)
     if (sh->nav_dx) who = (who + 12 + (sh->nav_dx > 0 ? 1 : -1)) % 12;
     // the original's 320x240 screen at 3/4 size, centred: x = 40 + 0.75 px, y = 0.75 px
     uidl_rect(dl, 0.0F, 0.0F, UI_SPACE_W, UI_SPACE_H, 0xFF000000u);
-    uidl_image(dl, 68.0F, 25.0F, 60.0F, 60.0F, UI_IMG_SERIES(MGAME_SSB64, who), 0xFF30343Cu, UI_IMGF_CONTAIN);   // the series emblem
+    uidl_image(dl, 18.0F, 0.0F, 100.0F, 100.0F, UI_IMG_SERIES(MGAME_SSB64, who), 0xFF30343Cu, UI_IMGF_CONTAIN);   // the series emblem
     uidl_image(dl, 40.0F, 0.0F, 240.0F, 180.0F, UI_IMG_SSB64_PROFILE(0, who), 0xFFFFFFFFu, 0);
-    const u32 move = (u32)(SDL_GetTicks() / 2000u) % 3u;
+    const u32 move = (u32)g_ssb64_data_move;
     uidl_image(dl, 40.0F, 0.0F, 240.0F, 180.0F, UI_IMG_SSB64_PROFILE(1 + move, who), 0xFFFFFFFFu, 0);
-    // the fighter in its idle loop: the victory screen's box scene (role 2: plain wait, no winner's actor), turned 20 degrees
-    const u32 tick = (u32)(SDL_GetTicks() * 60u / 1000u) & 0xFFFFu;
-    uidl_model(dl, 48.0F, 52.0F, 76.0F, 98.0F, UI_MODEL_RESULT_FIGHTER, (u32)who, (u32)MGAME_SSB64 | 2u << 8 | tick << 16, 200u << 16);
+    // the fighter doing its specials, on the original's viewport (10..310 x 10..230)
+    static s32 shown = -1;
+    static u64 since;
+    if (shown != who) shown = who, since = SDL_GetTicks(), g_ssb64_data_move = 0;
+    uidl_model(dl, 47.5F, 7.5F, 225.0F, 165.0F, UI_MODEL_SSB64_DATA, (u32)who, (u32)((SDL_GetTicks() - since) * 60u / 1000u), 0u);
     // tap areas over the arrows: the stops without their drawing
     const s32 drawn = dl->count;
     if (button(sh, dl, (UiRect){ 226.0F, 24.0F, 14.0F, 20.0F }, "<", true)) who = (who + 11) % 12;

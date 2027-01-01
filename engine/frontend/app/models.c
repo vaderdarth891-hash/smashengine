@@ -13073,6 +13073,8 @@ void models_set_magnify_draw(void (*fn)(const UiCmd *c, const f32 xform[4], u32 
 static void seq_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u32 fb_h);
 static void kf_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u32 fb_h);
 static void results_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u32 fb_h);
+static void data_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u32 fb_h);
+int g_ssb64_data_move;
 static void profile_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u32 fb_h);
 static bool res_actor_scene(Models *m, s32 port, s32 px, s32 py, s32 pw, s32 ph, u32 fb_w, u32 fb_h);
 // A model command: its fighter wears the theme costume when its flags say so (UI_MODELF_THEME).
@@ -13108,6 +13110,10 @@ static void model_hook_draw(Models *m, const UiCmd *c, const f32 xform[4], u32 f
     // the profile character select's fighter (ui/cssprofile.c)
     if (c->id == UI_MODEL_PROFILE_FIGHTER) {
         profile_scene(m, c, xform, fb_w, fb_h);
+        return;
+    }
+    if (c->id == UI_MODEL_SSB64_DATA) {
+        data_scene(m, c, xform, fb_w, fb_h);
         return;
     }
     // the victory screen's fighter boxes (results_generic.c)
@@ -14722,6 +14728,130 @@ static const Clip *ssb64_own_clip(Models *m, FighterEntry *e, s32 i, char *err, 
     if (!c) snprintf(err, errlen, "SSB64 has no pose (motion %d doesn't decode)", (int)i);
     fm->mclip[i] = c;
     return c;
+}
+
+// DATA > CHARACTERS: the three specials in turn, each a chain of status motions, the fighter turning half a degree a frame.
+// ref: src/mn/mndata/mncharacters.c (the motion tables, mnCharactersFighterProcUpdate, mnCharactersMakeFighterCamera)
+typedef struct { const char *status; s32 frames; } DataStep;   // status NULL: wait; frames 666: the motion's length
+static const DataStep kDataMoves[12][3][6] = {
+    { /* Mario */
+      { { "SpecialHi", 666 }, { NULL, 30 } },
+      { { "SpecialN", 666 }, { NULL, 30 } },
+      { { "SpecialLw", 666 }, { NULL, 30 } } },
+    { /* Fox */
+      { { "SpecialHiStart", 666 }, { "SpecialHiHold", 35 }, { "SpecialHi", 30 }, { "SpecialHiEnd", 666 }, { NULL, 30 } },
+      { { "SpecialN", 666 }, { NULL, 30 } },
+      { { "SpecialLwStart", 666 }, { "SpecialLwLoop", 60 }, { "SpecialLwEnd", 666 }, { NULL, 30 } } },
+    { /* Donkey */
+      { { "SpecialHi", 666 }, { NULL, 30 } },
+      { { "SpecialNStart", 666 }, { "SpecialNLoop", 666 }, { "SpecialNEnd", 666 }, { NULL, 30 } },
+      { { "SpecialLwStart", 666 }, { "SpecialLwLoop", 666 }, { "SpecialLwEnd", 666 }, { NULL, 30 } } },
+    { /* Samus */
+      { { "SpecialHi", 666 }, { NULL, 30 } },
+      { { "SpecialNStart", 666 }, { "SpecialNLoop", 60 }, { "SpecialNEnd", 666 }, { NULL, 30 } },
+      { { "SpecialLw", 666 }, { NULL, 30 } } },
+    { /* Luigi */
+      { { "SpecialHi", 666 }, { NULL, 30 } },
+      { { "SpecialN", 666 }, { NULL, 30 } },
+      { { "SpecialLw", 666 }, { NULL, 30 } } },
+    { /* Link */
+      { { "SpecialHi", 666 }, { "SpecialHiEnd", 666 }, { NULL, 30 } },
+      { { "SpecialN", 666 }, { NULL, 30 } },
+      { { "SpecialLw", 666 }, { NULL, 30 } } },
+    { /* Yoshi */
+      { { "SpecialHi", 666 }, { NULL, 30 } },
+      { { "SpecialN", 666 }, { NULL, 30 } },
+      { { "SpecialLwStart", 666 }, { "SpecialAirLwLoop", 12 }, { "SpecialLwLanding", 666 }, { NULL, 30 } } },
+    { /* Captain */
+      { { "SpecialHi", 666 }, { NULL, 30 } },
+      { { "SpecialN", 666 }, { NULL, 30 } },
+      { { "SpecialLw", 666 }, { NULL, 30 } } },
+    { /* Kirby */
+      { { "SpecialHi", 666 }, { "SpecialAirHiFall", 12 }, { "SpecialHiLanding", 666 }, { NULL, 30 } },
+      { { "SpecialNStart", 666 }, { "SpecialNLoop", 40 }, { "SpecialNEnd", 666 }, { NULL, 30 } },
+      { { "SpecialLwStart", 666 }, { "SpecialLwHold", 666 }, { "SpecialLwEnd", 666 }, { NULL, 30 } } },
+    { /* Pikachu */
+      { { "SpecialHiEnd", 666 }, { NULL, 30 } },
+      { { "SpecialN", 666 }, { NULL, 30 } },
+      { { "SpecialLwStart", 666 }, { "SpecialLwLoop", 60 }, { "SpecialLwHit", 666 }, { "SpecialLwEnd", 666 }, { NULL, 30 } } },
+    { /* Purin */
+      { { "SpecialHi", 666 }, { NULL, 30 } },
+      { { "SpecialN", 666 }, { NULL, 30 } },
+      { { "SpecialLw", 666 }, { NULL, 30 } } },
+    { /* Ness */
+      { { "SpecialHiStart", 666 }, { "SpecialHiHold", 120 }, { "SpecialHiJibaku", 666 }, { "SpecialHiEnd", 28 }, { NULL, 30 } },
+      { { "SpecialN", 666 }, { NULL, 30 } },
+      { { "SpecialLwStart", 666 }, { "SpecialLwHold", 60 }, { "SpecialLwHit", 666 }, { "SpecialLwEnd", 666 }, { NULL, 30 } } },
+};
+
+static void data_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u32 fb_h)
+{
+    const s32 kind = (s32)(c->arg[0] & 0xFF);
+    if (kind < 0 || kind >= 12) return;
+    s32 px, py, pw, ph;
+    cmd_pixels(c, xform, fb_w, fb_h, &px, &py, &pw, &ph);
+    if (pw <= 0 || ph <= 0) return;
+    FighterEntry *e = fighter(m, kind, 0);
+    if (!e) return;
+
+    // each step's clip and length; a motion this fighter's files don't have is skipped
+    const Clip *clip[18];
+    s32 motion[18], move_of[18], n = 0;
+    f32 len[18], total = 0.0F;
+    for (s32 mv = 0; mv < 3; mv++)
+        for (s32 k = 0; k < 6; k++) {
+            const DataStep *st = &kDataMoves[kind][mv][k];
+            if (!st->frames) break;
+            const Clip *cl = NULL;
+            s32 mi = -1;
+            if (st->status) {
+                char name[BAKE_NAME], err[128] = "";
+                bake_motion_name(st->status, name, sizeof name);
+                mi = ssb64_own_motion(e, name);
+                cl = mi >= 0 ? ssb64_own_clip(m, e, mi, err, sizeof err) : NULL;
+                if (!cl) continue;
+            }
+            clip[n] = cl, motion[n] = mi, move_of[n] = mv;
+            len[n] = cl && st->frames == 666 ? cl->length : (f32)st->frames;
+            if (len[n] < 1.0F) len[n] = 1.0F;
+            total += len[n++];
+        }
+    if (!n) return;
+    f32 t = fmodf((f32)c->arg[1], total);
+    s32 i = 0;
+    while (i < n - 1 && t >= len[i]) t -= len[i++];
+    g_ssb64_data_move = move_of[i];
+
+    MeshView v;
+    memset(&v, 0, sizeof v);
+    f32 proj[16], view[16];
+    mesh_mat_perspective(proj, 30.0F, 4.0F / 3.0F, 100.0F, 12800.0F);
+    mesh_mat_lookat(view, (Vec3){ 0, 0, 3000 }, (Vec3){ 700, 370, 0 }, (Vec3){ 0, 1, 0 });
+    mesh_mat_mul(v.view_proj, proj, view);
+    memcpy(v.view, view, sizeof view);
+    light_view(&v, 10.0F, 10.0F);
+    preview_lift(MGAME_SSB64, &v);
+    v.tint[0] = v.tint[1] = v.tint[2] = 1.0F;
+    mesh_viewport(px, py, pw, ph, true);
+
+    const Vec3 pos = { 0.0F, -100.0F, 0.0F };
+    const Vec3 rot = { 0.0F, fmodf((f32)c->arg[1] * 0.5F, 360.0F) * DEG, 0.0F };
+    if (!clip[i]) {
+        draw_fighter_at(m, e, SSB64_DEMO_WAIT, t, pos, rot.y, ssb64_demo_scale(kind), &v);
+        return;
+    }
+    Mat43 world[SSB64_JOINTS], pal[SSB64_PALETTE];
+    SSB64Tree tree;
+    ssb64_clip_pose(&e->m, clip[i], e->m.motion[motion[i]].flags, fmodf(t, clip[i]->length > 1.0F ? clip[i]->length : 1.0F), pos, rot,
+                    ssb64_demo_scale(kind), world, &tree);
+    SSB64PartState ps;
+    ssb64_parts_default(&e->m, &ps);
+    u32 parts[SSB64_JOINTS];
+    const u32 count = fighter_parts(e, &tree, &ps, parts);
+    palette(world, &tree, pal);
+    fskin_recolor(m, &e->sk);
+    mesh_draw(e->gpu, parts, count, pal, SSB64_PALETTE, &v);
+    m->stats.draws++;
 }
 
 static const Clip *melee_own_motion(Models *m, MeleeFighterEntry *e, const char *name, s32 *action, char *err, size_t errlen)

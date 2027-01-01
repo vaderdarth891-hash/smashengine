@@ -1,6 +1,6 @@
 // ssb64_game.c — the SSB64 game module: characters, status entry, animation timing, input,
 // and the per-frame phases. Behaviour follows the decomp as a specification (`// ref:`).
-#include "ssb64_model.h"
+#include "ssb64_poly.h"
 #include "ssb64_game.h"
 
 #include <stdio.h>

@@ -1916,13 +1916,13 @@ static ShellAction characters_page(Shell *sh, UiDrawList *dl)
     // zoomed to fill the height: every picture and the fighter by the same factor, so nothing moves against the rest
     for (s32 i = page; i < dl->count; i++) {
         UiCmd *c = &dl->cmd[i];
-        c->x = 160.0F + (c->x - 160.0F) * 1.12F, c->y = 90.0F + (c->y - 88.5F) * 1.12F;
+        c->x = 160.0F + (c->x - 160.0F) * 1.12F, c->y = 90.0F + (c->y - 92.5F) * 1.12F;
         c->w *= 1.12F, c->h *= 1.12F;
     }
     // tap areas over the arrows: the stops without their drawing
     const s32 drawn = dl->count;
-    if (button(sh, dl, (UiRect){ 233.9F, 17.8F, 15.7F, 22.4F }, "<", true)) who = (who + 11) % 12;
-    if (button(sh, dl, (UiRect){ 251.8F, 17.8F, 15.7F, 22.4F }, ">", true)) who = (who + 1) % 12;
+    if (button(sh, dl, (UiRect){ 233.9F, 13.8F, 15.7F, 22.4F }, "<", true)) who = (who + 11) % 12;
+    if (button(sh, dl, (UiRect){ 251.8F, 13.8F, 15.7F, 22.4F }, ">", true)) who = (who + 1) % 12;
     dl->count = drawn;
     return SHELL_ACT_NONE;
 }

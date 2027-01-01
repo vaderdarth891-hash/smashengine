@@ -14784,6 +14784,64 @@ static const DataStep kDataMoves[12][3][6] = {
       { { "SpecialLwStart", 666 }, { "SpecialLwHold", 60 }, { "SpecialLwHit", 666 }, { "SpecialLwEnd", 666 }, { NULL, 30 } } },
 };
 
+static const DataStep kDataCommon[39][8] = {   // by MNCharactersMotionKind (an empty one is never shown)
+    { { NULL, 0 } },
+    { { NULL, 0 } },
+    { { NULL, 0 } },
+    { { "WalkSlow", 90 }, { NULL, 30 } },
+    { { "WalkMiddle", 90 }, { NULL, 30 } },
+    { { "WalkFast", 90 }, { NULL, 30 } },
+    { { "Dash", 18 }, { "Run", 60 }, { "RunBrake", 666 }, { NULL, 30 } },
+    { { "JumpF", 666 }, { "JumpAerialF", 666 }, { "Fall", 666 }, { "LandingLight", 666 }, { NULL, 30 } },
+    { { "JumpB", 666 }, { "JumpAerialB", 666 }, { "Fall", 666 }, { "LandingLight", 666 }, { NULL, 30 } },
+    { { "JumpAerialF", 666 }, { "LandingLight", 666 }, { NULL, 30 } },
+    { { "JumpAerialB", 666 }, { "LandingLight", 666 }, { NULL, 30 } },
+    { { "Squat", 666 }, { "SquatWait", 666 }, { "SquatRv", 666 }, { NULL, 30 } },
+    { { "Ottotto", 666 }, { "OttottoWait", 666 }, { NULL, 30 } },
+    { { "FuraFura", 90 }, { NULL, 30 } },
+    { { NULL, 666 } },
+    { { "DamageE1", 60 }, { NULL, 30 } },
+    { { "EscapeF", 666 }, { NULL, 30 } },
+    { { "EscapeF", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { "Attack12", 666 }, { NULL, 30 } },
+    { { "AttackDash", 666 }, { NULL, 30 } },
+    { { "AttackS3", 666 }, { NULL, 30 } },
+    { { "AttackHi3", 666 }, { NULL, 30 } },
+    { { "AttackLw3", 666 }, { "SquatRv", 666 }, { NULL, 30 } },
+    { { "AttackS4", 666 }, { NULL, 30 } },
+    { { "AttackHi4", 666 }, { NULL, 30 } },
+    { { "AttackLw4", 666 }, { NULL, 30 } },
+    { { "AttackAirN", 666 }, { "FallAerial", 30 }, { "LandingLight", 666 }, { NULL, 30 } },
+    { { "AttackAirF", 666 }, { "FallAerial", 30 }, { "LandingLight", 666 }, { NULL, 30 } },
+    { { "AttackAirB", 666 }, { "FallAerial", 30 }, { "LandingLight", 666 }, { NULL, 30 } },
+    { { "AttackAirHi", 666 }, { "FallAerial", 30 }, { "LandingLight", 666 }, { NULL, 30 } },
+    { { "AttackAirLw", 666 }, { "FallAerial", 30 }, { "LandingLight", 666 }, { NULL, 30 } },
+    { { "ThrowF", 666 }, { NULL, 30 } },
+    { { "ThrowB", 666 }, { NULL, 30 } },
+    { { NULL, 0 } },
+    { { NULL, 0 } },
+    { { NULL, 0 } },
+    { { NULL, 0 } },
+    { { NULL, 0 } },
+    { { "Appeal", 666 }, { NULL, 30 } },
+};
+static const DataStep kDataJab[12][8] = {
+    { { "Attack11", 666 }, { "Attack12", 666 }, { "Attack13", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { "Attack12", 666 }, { "Attack100Start", 666 }, { "Attack100Loop", 666 }, { "Attack100End", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { "Attack12", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { "Attack12", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { "Attack12", 666 }, { "Attack13", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { "Attack12", 666 }, { "Attack100Start", 666 }, { "Attack100Loop", 666 }, { "Attack100End", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { "Attack12", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { "Attack12", 666 }, { "Attack13", 666 }, { "Attack100Start", 666 }, { "Attack100Loop", 666 }, { "Attack100End", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { "Attack12", 666 }, { "Attack100Start", 666 }, { "Attack100Loop", 666 }, { "Attack100End", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { "Attack12", 666 }, { NULL, 30 } },
+    { { "Attack11", 666 }, { "Attack12", 666 }, { "Attack13", 666 }, { NULL, 30 } },
+};
+static const DataStep kDataKirbyHop[8] = { { "JumpAerialF1", 666 }, { NULL, 30 } };
+static const DataStep kDataPurinHop[8] = { { "JumpAerialF1", 666 }, { NULL, 30 } };
+
 static void data_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u32 fb_h)
 {
     const s32 kind = (s32)(c->arg[0] & 0xFF);
@@ -14794,33 +14852,61 @@ static void data_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, 
     FighterEntry *e = fighter(m, kind, 0);
     if (!e) return;
 
-    // each step's clip and length; a motion this fighter's files don't have is skipped
-    const Clip *clip[18];
-    s32 motion[18], move_of[18], n = 0;
-    f32 len[18], total = 0.0F;
-    for (s32 mv = 0; mv < 3; mv++)
-        for (s32 k = 0; k < 6; k++) {
-            const DataStep *st = &kDataMoves[kind][mv][k];
-            if (!st->frames) break;
+    // the action being shown: picked at random as the game does, not one of the last few (ref: mnCharactersRandMotionKind)
+    static struct { s32 kind, motion_kind, recent[10], next; u32 start, len, last; } st = { .kind = -1 };
+    const u32 now = c->arg[1];
+    bool pick = st.kind != kind || now < st.last;
+    if (pick) {
+        st.kind = kind, st.next = 0;
+        for (s32 k = 0; k < 10; k++) st.recent[k] = -1;
+    }
+    st.last = now;
+    pick = pick || now - st.start >= st.len;
+
+    const Clip *clip[8];
+    s32 motion[8], n = 0;
+    f32 len[8], total = 0.0F;
+    for (s32 tries = 0; tries < 64; tries++) {
+        if (pick) {
+            const s32 r = SDL_rand(39);
+            bool seen = false;
+            for (s32 k = 0; k < 10; k++) seen |= st.recent[k] == r;
+            if (seen) continue;
+            st.motion_kind = r, st.recent[st.next] = r, st.next = (st.next + 1) % 10;
+        }
+        const s32 mk = st.motion_kind;
+        const DataStep *chain = mk < 3 ? kDataMoves[kind][mk] : mk == 18 ? kDataJab[kind] : kDataCommon[mk];
+        if ((mk == 9 || mk == 10) && (kind == 8 || kind == 10)) chain = kind == 8 ? kDataKirbyHop : kDataPurinHop;
+        n = 0, total = 0.0F;
+        bool whole = true;
+        for (s32 k = 0; k < (mk < 3 ? 6 : 8) && chain[k].frames; k++) {
+            DataStep step = chain[k];
+            if (k == 1 && mk >= 26 && mk <= 30 && (kind == 8 || kind == 10)) step = (DataStep){ "Fall", 30 };
             const Clip *cl = NULL;
             s32 mi = -1;
-            if (st->status) {
+            if (step.status) {
                 char name[BAKE_NAME], err[128] = "";
-                bake_motion_name(st->status, name, sizeof name);
+                bake_motion_name(step.status, name, sizeof name);
                 mi = ssb64_own_motion(e, name);
                 cl = mi >= 0 ? ssb64_own_clip(m, e, mi, err, sizeof err) : NULL;
-                if (!cl) continue;
+                if (!cl) { whole &= k > 0; continue; }   // (an action without its first motion is passed over)
             }
-            clip[n] = cl, motion[n] = mi, move_of[n] = mv;
-            len[n] = cl && st->frames == 666 ? cl->length : (f32)st->frames;
+            clip[n] = cl, motion[n] = mi;
+            len[n] = step.frames != 666 ? (f32)step.frames : cl ? cl->length : ssb64_demo_length(&e->m, SSB64_DEMO_WAIT);
             if (len[n] < 1.0F) len[n] = 1.0F;
             total += len[n++];
         }
+        if (n && whole) {
+            if (pick) st.start = now, st.len = (u32)total + 20u;   // (the game's pause after the last step)
+            break;
+        }
+        pick = true, n = 0;
+    }
     if (!n) return;
-    f32 t = fmodf((f32)c->arg[1], total);
+    f32 t = (f32)(now - st.start);
     s32 i = 0;
     while (i < n - 1 && t >= len[i]) t -= len[i++];
-    g_ssb64_data_move = move_of[i];
+    g_ssb64_data_move = st.motion_kind < 3 ? st.motion_kind : -1;
 
     MeshView v;
     memset(&v, 0, sizeof v);

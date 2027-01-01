@@ -1900,11 +1900,14 @@ static ShellAction characters_page(Shell *sh, UiDrawList *dl)
         shell_open(sh, SHELL_HOME);
         return SHELL_ACT_NONE;
     }
-    if (button(sh, dl, (UiRect){ 64.0F, 100.0F, 40.0F, 13.0F }, ">", true)) who = (who + 1) % 12;
-    if (button(sh, dl, (UiRect){ 14.0F, 100.0F, 40.0F, 13.0F }, "<", true)) who = (who + 11) % 12;
-    uidl_image(dl, 10.0F, 45.0F, 100.0F, 40.0F, UI_IMG_SSB64_PROFILE(0, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
-    uidl_image(dl, 118.0F, 30.0F, 194.0F, 92.0F, UI_IMG_SSB64_PROFILE(1, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
-    uidl_image(dl, 118.0F, 130.0F, 194.0F, 36.0F, UI_IMG_SSB64_PROFILE(2, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
+    if (button(sh, dl, (UiRect){ 170.0F, 158.0F, 40.0F, 13.0F }, ">", true)) who = (who + 1) % 12;
+    if (button(sh, dl, (UiRect){ 124.0F, 158.0F, 40.0F, 13.0F }, "<", true)) who = (who + 11) % 12;
+    uidl_image(dl, 10.0F, 24.0F, 104.0F, 26.0F, UI_IMG_SSB64_PROFILE(0, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
+    uidl_image(dl, 118.0F, 24.0F, 194.0F, 92.0F, UI_IMG_SSB64_PROFILE(1, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
+    uidl_image(dl, 118.0F, 120.0F, 194.0F, 34.0F, UI_IMG_SSB64_PROFILE(2, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
+    // the fighter in its idle loop: the victory screen's box scene (role 2: plain wait, no winner's actor), turned 20 degrees
+    const u32 tick = (u32)(SDL_GetTicks() * 60u / 1000u) & 0xFFFFu;
+    uidl_model(dl, 40.0F, 52.0F, 76.0F, 104.0F, UI_MODEL_RESULT_FIGHTER, (u32)who, (u32)MGAME_SSB64 | 2u << 8 | tick << 16, 200u << 16);
     return SHELL_ACT_NONE;
 }
 

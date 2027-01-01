@@ -4047,6 +4047,7 @@ static void night_flag(App *a)
 
 static void session_stop(App *a, const char *msg);
 static bool s_metal_mario;   // 1P ladder: player 2 is drawn as Metal Mario
+static bool s_giant_dk;      // 1P ladder: player 2 has Giant DK's stats
 static u8 s_team_loadout;     // 1P ladder: the enemy team's mark (ssb64_game.h ssb64_1p_team), 0 none
 
 static bool session_start_local(App *a, char *err, size_t errlen)
@@ -4239,6 +4240,7 @@ static bool session_start_local(App *a, char *err, size_t errlen)
                 session_game_label(gb), c->stages[sb].label, (int)a->nplayers, a->split_pairs ? ", each a pair" : "");
     }
     if (s_metal_mario) d.slot[1].costume = 15, d.slot[1].loadout = 0xFF;   // SSB64_COSTUME_METAL, SSB64_LOADOUT_METAL
+    if (s_giant_dk) d.slot[1].loadout = 0xFF;
     for (s32 i = 1; s_team_loadout && i < a->nplayers; i++) d.slot[i].loadout = s_team_loadout;
     a->local->event_force = sevent_find(a->event_arg);   // --event, --event-screen
     if (a->stage_select) fsession_open_stage_select(a->local, &d);
@@ -4387,11 +4389,12 @@ static bool ladder_start(App *a, char *err, size_t errlen)
         a->stocks_arg = f->stocks;
         a->quick_stage_name = f->stage;
         s_metal_mario = strcmp(f->stage, "META CRYSTAL") == 0;
+        s_giant_dk = f->n == 1 && f->kind[0] == 2;
         static const u8 kDiff[9] = { 0, 0, 1, 1, 2, 3, 3, 4, 4 };   // CPU level -> the original's difficulty
         const u8 d = kDiff[(ladder_level - 1) % 9];
         s_team_loadout = ladder_team() == 18 ? (u8)(0xE0 + d) : ladder_team() == 8 ? (u8)(0xD0 + d) : 0;
         ok = session_start_local(a, err, errlen);
-        s_metal_mario = false;
+        s_metal_mario = s_giant_dk = false;
         s_team_loadout = 0;
         if (!ok && a->local) session_stop(a, NULL);
     } else {

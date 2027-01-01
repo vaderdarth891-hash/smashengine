@@ -990,7 +990,7 @@ static void rebirth_down_set(World *w, Entity *e)
     x->is_catch_or_capture = 0;
     x->attack1_followup_frames = 0.0F;
     x->attack_rebound = x->damage_knockback_stack = x->knockback_resist_status = x->knockback_resist_passive = 0.0F;
-    if (ssb64_char(w, e)->attr_metal && sm_entity_loadout(w, e) == 0xFF) x->knockback_resist_passive = 30.0F;   // Metal Mario keeps it on respawn
+    if (ssb64_char(w, e)->attr_metal && sm_entity_loadout(w, e) == 0xFF) x->knockback_resist_passive = ssb64_char(w, e)->base.kind == 2 ? 48.0F : 30.0F;   // Metal Mario, Giant DK: kept on respawn
     x->damage_knockback = 0.0F;
     x->hitlag_mul = 1.0F;
     x->shield_heal_wait = 10.0F;

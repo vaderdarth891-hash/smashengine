@@ -38,7 +38,7 @@ enum { SSB64_KATTR_MARIO_FIREBALL, SSB64_KATTR_LUIGI_FIREBALL, SSB64_KATTR_FOX_B
        SSB64_KATTR_COUNT };
 typedef struct SSB64Char {
     CharData base;                  // base.kind = nFTKind
-    vaddr32 attr_metal;             // Mario: Metal Mario's FTAttributes
+    vaddr32 attr_metal;             // Mario: Metal Mario's FTAttributes; DK: Giant DK's (the loadout picks it)
     vaddr32 attr;                   // FTAttributes in the match's SSB64 arena (read via ssb64_attr)
     vaddr32 motion_base;            // the fighter's MainMotion file in the arena: a script event's / throw desc's tunable offset is from it
     const SSB64MotionDesc *motions; // generated table (static)

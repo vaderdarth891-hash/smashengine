@@ -1903,6 +1903,7 @@ static ShellAction characters_page(Shell *sh, UiDrawList *dl)
     if (sh->nav_dx) who = (who + 12 + (sh->nav_dx > 0 ? 1 : -1)) % 12;
     // the original's 320x240 screen at 3/4 size, centred: x = 40 + 0.75 px, y = 0.75 px
     uidl_rect(dl, -UI_SPACE_W, -UI_SPACE_H, 3.0F * UI_SPACE_W, 3.0F * UI_SPACE_H, 0xFF000000u);   // (past the 16:9 area: a wider screen's sides)
+    const s32 page = dl->count;   // what follows is zoomed as one
     uidl_image(dl, 15.5F, -10.0F, 126.0F, 126.0F, UI_IMG_SERIES(MGAME_SSB64, who), 0xFF30343Cu, UI_IMGF_CONTAIN);   // the series emblem
     uidl_image(dl, 40.0F, 0.0F, 240.0F, 180.0F, UI_IMG_SSB64_PROFILE(0, who), 0xFFFFFFFFu, 0);
     const u32 move = (u32)g_ssb64_data_move;
@@ -1912,10 +1913,16 @@ static ShellAction characters_page(Shell *sh, UiDrawList *dl)
     static u64 since;
     if (shown != who) shown = who, since = SDL_GetTicks(), g_ssb64_data_move = -1;
     uidl_model(dl, 47.5F, 7.5F, 225.0F, 165.0F, UI_MODEL_SSB64_DATA, (u32)who, (u32)((SDL_GetTicks() - since) * 60u / 1000u), 0u);
+    // zoomed to fill the height: every picture and the fighter by the same factor, so nothing moves against the rest
+    for (s32 i = page; i < dl->count; i++) {
+        UiCmd *c = &dl->cmd[i];
+        c->x = 160.0F + (c->x - 160.0F) * 1.12F, c->y = 90.0F + (c->y - 88.5F) * 1.12F;
+        c->w *= 1.12F, c->h *= 1.12F;
+    }
     // tap areas over the arrows: the stops without their drawing
     const s32 drawn = dl->count;
-    if (button(sh, dl, (UiRect){ 226.0F, 24.0F, 14.0F, 20.0F }, "<", true)) who = (who + 11) % 12;
-    if (button(sh, dl, (UiRect){ 242.0F, 24.0F, 14.0F, 20.0F }, ">", true)) who = (who + 1) % 12;
+    if (button(sh, dl, (UiRect){ 233.9F, 17.8F, 15.7F, 22.4F }, "<", true)) who = (who + 11) % 12;
+    if (button(sh, dl, (UiRect){ 251.8F, 17.8F, 15.7F, 22.4F }, ">", true)) who = (who + 1) % 12;
     dl->count = drawn;
     return SHELL_ACT_NONE;
 }

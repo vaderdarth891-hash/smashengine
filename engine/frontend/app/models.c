@@ -13332,7 +13332,7 @@ static void results_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_
         }
     }
     const f32 aspect = (f32)pw / (f32)ph, fovy = 24.0F, tn = tanf(fovy * 0.5F * DEG);
-    f32 half = framing_half(&fr, aspect) * (role == UI_RESF_LOSE ? 1.12F : 0.92F);   // (a box is a little tighter than the select screen's panel; the applause's arms go up, its box is small and wide: more room)
+    f32 half = framing_half(&fr, aspect) * (role == UI_RESF_LOSE ? 1.12F : role == 2 ? 1.3F : 0.92F);   // (a box is a little tighter than the select screen's panel; the applause's arms go up, its box is small and wide: more room)
     if (half < 1e-3F) half = 1.0F;
     const f32 cy = (fr.ytop + fr.ybot) * 0.5F, dist = half / tn + fr.radius;
     MeshView v;

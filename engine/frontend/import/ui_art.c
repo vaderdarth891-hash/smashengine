@@ -49,7 +49,7 @@ typedef enum ArtKind {
     ART_BRAWL_BOSS,               // a: -1 the bar (b its piece), else the boss kind (b the hit's frame) (UI_IMG_BRAWL_BOSS_*)
 } ArtKind;
 typedef struct Art { ArtKind kind; s32 a, b; } Art;
-static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile2",
+static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile3",
                                           "icon", "portrait", "render", "stock", "chara_0", "chara_1", "chara_2", "chara_3",
                                           "stage", "stage_thumb", "countdown", "hud", "zako", "event", "tag", "series", "boss" };
 
@@ -361,7 +361,31 @@ static bool art_build(void *user, RmImage *im)
             0xACA8, 0xD128, 0xF5A8, 0x11A28, 0x13EA8, 0x16328, 0x187A8, 0x1AC28, 0x1D0A8, 0x1F528, 0x219A8, 0x23E28,
             0x25AB8, 0x26518, 0x26F78, 0x279D8, 0x28438, 0x28E98, 0x298F8, 0x2A358, 0x2ADB8, 0x2B818, 0x2C278, 0x2CCD8 };
         static const u8 kWhite[4] = { 255, 255, 255, 255 };
-        return a->a >= 0 && a->a < 36 && ssb64_sprite_load_lit(0x10u, kOff[a->a], kWhite, NULL, im);
+        if (a->a < 0 || a->a >= 36) return false;
+        // one canvas per kind (the largest of its 12), so every fighter's text is drawn at the same scale
+        const int part = a->a / 12;
+        u32 cw = 0, ch = 0;
+        for (int k = part * 12; k < part * 12 + 12; k++) {
+            RmImage t;
+            memset(&t, 0, sizeof t);
+            if (ssb64_sprite_load_lit(0x10u, kOff[k], kWhite, NULL, &t)) {
+                if (t.w > cw) cw = t.w;
+                if (t.h > ch) ch = t.h;
+            }
+            free(t.rgba);
+        }
+        RmImage one;
+        memset(&one, 0, sizeof one);
+        if (!ssb64_sprite_load_lit(0x10u, kOff[a->a], kWhite, NULL, &one) || one.w > cw || one.h > ch) { free(one.rgba); return false; }
+        im->rgba = calloc((size_t)cw * ch, 4);
+        if (!im->rgba) { free(one.rgba); return false; }
+        im->w = (u16)cw;
+        im->h = (u16)ch;
+        const u32 ox = part == 0 ? (cw - one.w) / 2u : 0u, oy = part == 0 ? (ch - one.h) / 2u : 0u;   // names centred, text top left
+        for (u32 y = 0; y < one.h; y++)
+            memcpy(&im->rgba[((size_t)(oy + y) * cw + ox) * 4], &one.rgba[(size_t)y * one.w * 4], (size_t)one.w * 4);
+        free(one.rgba);
+        return true;
     }
     case ART_ULT_ICON: case ART_ULT_PORTRAIT: case ART_ULT_STOCK: case ART_ULT_RENDER: {
         // (the game's data must be open: ult_open)

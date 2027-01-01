@@ -4323,7 +4323,8 @@ static void team_frame(App *a)
     if (!s_team.total) return;
     for (int i = 1; i <= s_team.out; i++) {
         Entity *e = player_active(w, i);
-        const bool back = e && e->sm.id >= SSB64_ST_REBIRTHDOWN && e->sm.id <= SSB64_ST_REBIRTHWAIT;
+        const bool back = e && e->sm.id != SSB64_ST_DEADDOWN && e->sm.id != SSB64_ST_DEADLEFTRIGHT &&
+                          e->sm.id != SSB64_ST_DEADUPSTAR && e->sm.id != SSB64_ST_DEADUPFALL;   // (dropped in)
         // the hat goes on the first Kirby at once, on a replacement when it comes back
         if (s_team.give[i] > 0 && e) ssb64_kirby_give_copy(e, s_team.give[i] - 1), s_team.give[i] = 0;
         else if (s_team.give[i] < 0 && back) ssb64_kirby_give_copy(e, -s_team.give[i] - 1), s_team.give[i] = 0;

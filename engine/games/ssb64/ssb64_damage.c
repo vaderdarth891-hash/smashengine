@@ -1000,6 +1000,25 @@ static void rebirth_down_set(World *w, Entity *e)
     x->motion_attack_id = 0;
     x->motion_count = 0;
     ssb64_passive_init(w, e);   // (Kirby's copy is lost, the stored charges emptied)
+    // 1P's Yoshi and Kirby Teams: no revival platform. The next one appears high up over one of the stage's spawn
+    // points and drops in (ref: decomp sc1PGameSpawnEnemyTeamNext).
+    if (ssb64_1p_team(w, e) && st) {
+        s32 n = 0;
+        for (s32 i = 0; i < st->npoints; i++) n += st->points[i].kind == SM_POINT_SPAWN;
+        f32 px = 0.0F;
+        if (n) {
+            s32 pick = (s32)(rng_gameplay(w, entity_index(w, e), "team_drop", 65536) % (u32)n);
+            for (s32 i = 0; i < st->npoints; i++)
+                if (st->points[i].kind == SM_POINT_SPAWN && pick-- == 0) { px = st->points[i].pos.x; break; }
+        }
+        e->posture.pos = v3(px, (st->camera.top + st->blast.top) * 0.5F, 0.0F);
+        ssb64s_set_ground(e);
+        e->coll.floor_line = -2;
+        x->is_ghost = 0;
+        x->ko_counted = 0;
+        ssb64s_fall_set(w, e);
+        return;
+    }
     // (a split match: the halo inside the body's own half, research/crossgame.md §18.14)
     const Vec2 hq = split_revival_point(w, e, (Vec2){ kOffsetsX[number & 3] + halo.x, halo.y });
     e->posture.pos = v3(hq.x, st ? st->blast.top : 0.0F, 0.0F);

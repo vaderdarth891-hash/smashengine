@@ -33,7 +33,7 @@
 #include "ui/ui.h"
 
 typedef enum ShellScreen { SHELL_HOME, SHELL_DEVICE, SHELL_ONLINE, SHELL_SETTINGS, SHELL_REPORT, SHELL_GAMES, SHELL_TROPHY, SHELL_ASSETS, SHELL_CONTROLS, SHELL_INRULE,
-                           SHELL_HOSTROOM, SHELL_JOINROOM, SHELL_ROOM, SHELL_STORAGE } ShellScreen;   // (SHELL_STORAGE: storage.h)   // (SHELL_TROPHY: trophyscreen.h, SHELL_ASSETS: assetscreen.h, SHELL_CONTROLS: ctlscreen.h, SHELL_INRULE: ctlroom.h)
+                           SHELL_HOSTROOM, SHELL_JOINROOM, SHELL_ROOM, SHELL_STORAGE, SHELL_CHARACTERS } ShellScreen;   // (SHELL_STORAGE: storage.h)   // (SHELL_TROPHY: trophyscreen.h, SHELL_ASSETS: assetscreen.h, SHELL_CONTROLS: ctlscreen.h, SHELL_INRULE: ctlroom.h)
 
 typedef enum ShellAction {
     SHELL_ACT_NONE,

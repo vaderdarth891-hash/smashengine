@@ -1620,6 +1620,8 @@ static ShellAction home(Shell *sh, const ShellSession *ss, UiDrawList *dl)
             shtxt(dl, rx, ty, th, col, num);
             rx -= 4.0F;
         }
+        y += r.h + gap;
+        if (button(sh, dl, (UiRect){ bx, y, bw, bh * 0.75F }, "CHARACTERS", true)) s_home_sel = sh->nstops - 1, s_home_away = 1, shell_open(sh, SHELL_CHARACTERS);
         y += r.h + gap + 2.0F;   // (a gap before SETTINGS / QUIT: GAMES belongs with the buttons above)
     }
     // SETTINGS and QUIT: half the width each, side by side. (CONTROLS left the row for the release: the devices strip, bottom
@@ -1889,6 +1891,23 @@ static void device_page(Shell *sh, UiDrawList *dl)
 }
 
 // The games page; IMPORT REPORTS (beside BACK) once a source has an import report: the app shows their folder.
+// SSB64's character profiles, from the player's ROM.
+static ShellAction characters_page(Shell *sh, UiDrawList *dl)
+{
+    static s32 who;
+    shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, "CHARACTERS");
+    if (button(sh, dl, (UiRect){ 262.0F, 5.0F, 50.0F, 9.0F }, "BACK", true) || sh->back) {
+        shell_open(sh, SHELL_HOME);
+        return SHELL_ACT_NONE;
+    }
+    if (button(sh, dl, (UiRect){ 64.0F, 100.0F, 40.0F, 13.0F }, ">", true)) who = (who + 1) % 12;
+    if (button(sh, dl, (UiRect){ 14.0F, 100.0F, 40.0F, 13.0F }, "<", true)) who = (who + 11) % 12;
+    uidl_image(dl, 10.0F, 45.0F, 100.0F, 40.0F, UI_IMG_SSB64_PROFILE(0, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
+    uidl_image(dl, 118.0F, 30.0F, 194.0F, 92.0F, UI_IMG_SSB64_PROFILE(1, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
+    uidl_image(dl, 118.0F, 130.0F, 194.0F, 36.0F, UI_IMG_SSB64_PROFILE(2, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
+    return SHELL_ACT_NONE;
+}
+
 static ShellAction games_page(Shell *sh, const ShellSession *ss, UiDrawList *dl)
 {
     shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, "GAMES");
@@ -2232,6 +2251,7 @@ ShellAction shell_frame(Shell *sh, const ShellSession *ss, const f32 vis[4], UiD
     case SHELL_ROOM: act = room_page(sh, ss, dl); break;
     case SHELL_SETTINGS: settings_page(sh, dl, vis); break;
     case SHELL_REPORT: act = report_page(sh, ss, dl); break;
+    case SHELL_CHARACTERS: act = characters_page(sh, dl); break;
     case SHELL_GAMES: act = games_page(sh, ss, dl); break;
     case SHELL_TROPHY:
         if (trophyscreen_page(sh, dl, vis, now_ns)) {

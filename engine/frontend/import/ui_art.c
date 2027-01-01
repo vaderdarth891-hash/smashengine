@@ -36,6 +36,7 @@
 typedef enum ArtKind {
     ART_BRAWL_RENDER, ART_BRAWL_STOCK, ART_BRAWL_FACE, ART_BRAWL_CELL, ART_MELEE_RENDER, ART_MELEE_STOCK,
     ART_MELEE_CELL, ART_SSB64_PORTRAIT, ART_SSB64_CSS_BG,
+    ART_SSB64_PROFILE,            // a: part * 12 + fighter (UI_IMG_SSB64_PROFILE)
     ART_SM4SH_ICON, ART_SM4SH_PORTRAIT, ART_SM4SH_RENDER, ART_SM4SH_STOCK,   // SM4SH_ART_* order
     ART_ULT_ICON, ART_ULT_PORTRAIT, ART_ULT_STOCK, ART_ULT_RENDER,
     ART_STAGE, ART_STAGE_THUMB,   // a: ManifestGame, b: the session's stage id (-1 Random)
@@ -48,7 +49,7 @@ typedef enum ArtKind {
     ART_BRAWL_BOSS,               // a: -1 the bar (b its piece), else the boss kind (b the hit's frame) (UI_IMG_BRAWL_BOSS_*)
 } ArtKind;
 typedef struct Art { ArtKind kind; s32 a, b; } Art;
-static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg",
+static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile",
                                           "icon", "portrait", "render", "stock", "chara_0", "chara_1", "chara_2", "chara_3",
                                           "stage", "stage_thumb", "countdown", "hud", "zako", "event", "tag", "series", "boss" };
 
@@ -96,6 +97,11 @@ static bool art_of(u32 id, bool have_ssb64, Art *art)
     if (id >= UI_IMG_SSB64_HUD(0) && id < UI_IMG_SSB64_HUD(0) + SSB64_HUD_PIECES) {
         if (!have_ssb64) return false;
         *art = (Art){ ART_SSB64_HUD, (s32)(id - UI_IMG_SSB64_HUD(0)), 0 };
+        return true;
+    }
+    if (id >= UI_IMG_SSB64_PROFILE(0, 0) && id < UI_IMG_SSB64_PROFILE(3, 0)) {
+        if (!have_ssb64) return false;
+        *art = (Art){ ART_SSB64_PROFILE, (s32)(id - UI_IMG_SSB64_PROFILE(0, 0)), 0 };
         return true;
     }
     if (id >= UI_IMG_SERIES(0, 0) && id < UI_IMG_SERIES(STAGE_GAMES, 0)) {
@@ -348,6 +354,15 @@ static bool art_build(void *user, RmImage *im)
     case ART_SSB64_PORTRAIT: return ssb64_portrait_load(a->a, im);
     // ref: mnPlayersVSMakeWallpaper: llMNSelectCommonStoneBackgroundSprite (file 21), wrapped
     case ART_SSB64_CSS_BG: return ssb64_sprite_load(llMNSelectCommonFileID, llMNSelectCommonStoneBackgroundSprite, im);
+    case ART_SSB64_PROFILE: {
+        // ref: src/mn/mndata/mncharacters.c; file 16's sprites (names, bios, works), drawn white and tinted by the page
+        static const u32 kOff[36] = {
+            0x2F98, 0x33A0, 0x4290, 0x4910, 0x4F78, 0x5398, 0x58F8, 0x6828, 0x6E48, 0x7628, 0x82E0, 0x8828,
+            0xACA8, 0xD128, 0xF5A8, 0x11A28, 0x13EA8, 0x16328, 0x187A8, 0x1AC28, 0x1D0A8, 0x1F528, 0x219A8, 0x23E28,
+            0x25AB8, 0x26518, 0x26F78, 0x279D8, 0x28438, 0x28E98, 0x298F8, 0x2A358, 0x2ADB8, 0x2B818, 0x2C278, 0x2CCD8 };
+        static const u8 kWhite[4] = { 255, 255, 255, 255 };
+        return a->a >= 0 && a->a < 36 && ssb64_sprite_load_lit(0x10u, kOff[a->a], kWhite, NULL, im);
+    }
     case ART_ULT_ICON: case ART_ULT_PORTRAIT: case ART_ULT_STOCK: case ART_ULT_RENDER: {
         // (the game's data must be open: ult_open)
         static const s32 kChara[] = { ULT_ART_CSS_ICON, ULT_ART_CSS_RENDER, ULT_ART_STOCK, ULT_ART_RENDER };

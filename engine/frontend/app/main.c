@@ -4049,6 +4049,7 @@ static void session_stop(App *a, const char *msg);
 static bool s_metal_mario;   // 1P ladder: player 2 is drawn as Metal Mario
 static bool s_giant_dk;      // 1P ladder: player 2 has Giant DK's stats
 static int s_allies, s_enemies;   // 1P ladder: the fight's allies (on the ports after the enemies) and enemies
+static bool s_polygons;      // 1P ladder: the enemies are Fighting Polygons
 static u8 s_team_loadout;     // 1P ladder: the enemy team's mark (ssb64_game.h ssb64_1p_team), 0 none
 
 static bool session_start_local(App *a, char *err, size_t errlen)
@@ -4254,6 +4255,7 @@ static bool session_start_local(App *a, char *err, size_t errlen)
             d.slot[i].flags = (d.slot[i].flags & 15) | (level << 4);
         }
     }
+    for (s32 i = 1; s_polygons && i < a->nplayers; i++) d.slot[i].costume = 14;   // SSB64_COSTUME_POLY
     a->local->event_force = sevent_find(a->event_arg);   // --event, --event-screen
     if (a->stage_select) fsession_open_stage_select(a->local, &d);
     else fsession_start_loading(a->local, &d);
@@ -4278,21 +4280,24 @@ static const LadderFight kLadder[] = {   // kinds: 0 Mario, 1 Fox, 2 DK, 3 Samus
     { "JUNGLE",     1, { 2 },       2, 2 },
     { "DREAM LAND", 2, { 8, 8 },    2 },
     { "ZEBES",      1, { 3 },       2 },
-    { "META CRYSTAL", 1, { 0 },     2 },   // Metal Mario's stage (a normal Mario stands in for now)
+    { "META CRYSTAL", 1, { 0 },     2 },   // Metal Mario
+    { "DUEL ZONE",  3, { -1, -1, -1 }, 2 },   // Fighting Polygon Team: three kinds drawn each time
 };
 static struct { bool on, results, won; int step; } s_ladder;
 
 // The team fights as the original has them (decomp sc1pgame.c). Yoshi Team: the six colours shuffled, that order three
 // times over, 18 in all, three out at once. Kirby Team: 8 in all, two at once, hats in a fixed order and a random last
 // one; pink, or yellow against a pink Kirby. Each defeated one is replaced; an enemy port holds 2 stocks while more wait.
-#define TEAM_MAX 18
+#define TEAM_MAX 30
+static int s_poly[3];   // the Polygon Team's kinds on ports 1..3
+static int team_kind(int port) { const int k = kLadder[s_ladder.step].kind[port - 1]; return k < 0 ? s_poly[port - 1] : k; }
 static struct { bool set; int total, out, next, pool, stocks[SM_MAX_PORTS], color[TEAM_MAX], hat[TEAM_MAX], give[SM_MAX_PORTS], wear[SM_MAX_PORTS]; } s_team;
 
 // The fight's team size (0: not a team fight).
 static int ladder_team(void)
 {
     const LadderFight *f = &kLadder[s_ladder.step];
-    return f->n > 1 && f->kind[0] == 6 ? 18 : f->n > 1 && f->kind[0] == 8 ? 8 : 0;
+    return f->kind[0] < 0 ? 30 : f->n > 1 && f->kind[0] == 6 ? 18 : f->n > 1 && f->kind[0] == 8 ? 8 : 0;
 }
 
 static void team_deal(void)
@@ -4307,7 +4312,7 @@ static void team_deal(void)
     s_team.total = ladder_team();
     s_team.out = kLadder[s_ladder.step].n;
     for (int i = 0; i < s_team.total; i++) {
-        s_team.color[i] = s_team.total == 18 ? order[i % 6] : ladder_pick == 8 ? 1 : 0;
+        s_team.color[i] = s_team.total == 30 ? 14 : s_team.total == 18 ? order[i % 6] : ladder_pick == 8 ? 1 : 0;
         s_team.hat[i] = s_team.total == 8 ? (i < 7 ? kHat[i] : (int)SDL_rand(LADDER_FIGHTERS)) : -1;
     }
 }
@@ -4338,8 +4343,7 @@ static void team_frame(App *a)
             w->rules.stocks[i] = 2, s_team.stocks[i] = 2;
         }
         s_team.next = s_team.out, s_team.pool = s_team.total - s_team.out;
-        ladder_icon_kind = kLadder[s_ladder.step].kind[0];
-        for (int i = 0; i < s_team.total; i++) ladder_yoshi_icon[i] = s_team.color[i];
+        for (int i = 0; i < s_team.total; i++) ladder_yoshi_icon[i] = team_kind(i % s_team.out + 1) << 8 | s_team.color[i];
         ladder_yoshi_count = s_team.total;
     }
     if (!s_team.total) {
@@ -4368,11 +4372,11 @@ static void team_frame(App *a)
         // the next one's colour goes on once the defeated one is gone (it keeps its own while it flies off)
         if (s_team.wear[i] && back) d->slot[i].costume = s_team.wear[i] - 1, s_team.wear[i] = 0;
         if (w->rules.stocks[i] >= s_team.stocks[i]) continue;
-        for (int k = 0; k < ladder_yoshi_count; k++)   // the defeated one's icon goes
-            if (ladder_yoshi_icon[k] == d->slot[i].costume) {
-                memmove(&ladder_yoshi_icon[k], &ladder_yoshi_icon[k + 1], (size_t)(--ladder_yoshi_count - k) * sizeof(int));
-                break;
-            }
+        if (ladder_yoshi_count > 0) {   // the defeated one's icon goes (the last one, if none matches)
+            int k = 0;
+            while (k < ladder_yoshi_count - 1 && ladder_yoshi_icon[k] != (team_kind(i) << 8 | d->slot[i].costume)) k++;
+            memmove(&ladder_yoshi_icon[k], &ladder_yoshi_icon[k + 1], (size_t)(--ladder_yoshi_count - k) * sizeof(int));
+        }
         if (s_team.pool > 0 && w->rules.stocks[i] > 0) {   // the next one comes in on this port
             s_team.wear[i] = s_team.color[s_team.next] + 1;
             s_team.give[i] = -(s_team.hat[s_team.next] + 1);
@@ -4407,11 +4411,14 @@ static bool ladder_start(App *a, char *err, size_t errlen)
     const char *stage = a->quick_stage_name;
     bool ok = a->content.manifest != NULL && (a->content.games & (1u << MGAME_SSB64));
     int ally[2] = { 0, 0 };   // random, never your fighter (nor Mario against the Mario Bros.), no two alike
+    for (int i = 0; i < 3; i++)   // the Polygon Team: three different kinds
+        do s_poly[i] = (int)SDL_rand(LADDER_FIGHTERS);
+        while ((i > 0 && s_poly[i] == s_poly[0]) || (i > 1 && s_poly[i] == s_poly[1]));
     for (int i = 0; i < f->allies; i++)
         do ally[i] = (int)SDL_rand(LADDER_FIGHTERS);
         while (ally[i] == ladder_pick || (f->n > 1 && ally[i] == 0) || (i && ally[i] == ally[0]));
     for (int i = 0; ok && i <= f->n + f->allies; i++) {
-        const int kind = !i ? ladder_pick : i <= f->n ? f->kind[i - 1] : ally[i - f->n - 1];
+        const int kind = !i ? ladder_pick : i <= f->n ? team_kind(i) : ally[i - f->n - 1];
         a->pl_game[i] = MGAME_SSB64;
         const char *id = ladder_id(&a->content, kind);
         snprintf(a->pl_fighter[i], sizeof a->pl_fighter[i], "%s", id ? id : "");
@@ -4433,10 +4440,14 @@ static bool ladder_start(App *a, char *err, size_t errlen)
         s_giant_dk = f->n == 1 && f->kind[0] == 2;
         static const u8 kDiff[9] = { 0, 0, 1, 1, 2, 3, 3, 4, 4 };   // CPU level -> the original's difficulty
         const u8 d = kDiff[(ladder_level - 1) % 9];
-        s_team_loadout = ladder_team() == 18 ? (u8)(0xE0 + d) : ladder_team() == 8 ? (u8)(0xD0 + d) : 0;
+        s_team_loadout = ladder_team() == 30 ? (u8)(0xA0 + d) : ladder_team() == 18 ? (u8)(0xE0 + d) : ladder_team() == 8 ? (u8)(0xD0 + d) : 0;
         s_allies = f->allies, s_enemies = f->n;
+        s_polygons = ladder_team() == 30;
+        static const u8 kPolyLevel[5] = { 2, 3, 4, 5, 7 };   // (the original's CPU levels for them)
+        if (s_polygons) a->cpu_level = kPolyLevel[d];
         ok = session_start_local(a, err, errlen);
         s_allies = 0;
+        s_polygons = false;
         s_metal_mario = s_giant_dk = false;
         s_team_loadout = 0;
         if (!ok && a->local) session_stop(a, NULL);

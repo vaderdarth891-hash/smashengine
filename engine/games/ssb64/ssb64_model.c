@@ -240,7 +240,7 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
 // The order the colours are picked in -> the game files' costume frame (Link and Captain Falcon are rearranged).
 static s32 costume_frame(s32 kind, s32 costume)
 {
-    if (costume == SSB64_COSTUME_METAL) return 0;
+    if (costume == SSB64_COSTUME_METAL || costume == SSB64_COSTUME_POLY) return 0;
     static const u8 kLink[4] = { 0, 2, 3, 1 };              // green, red, blue, purple
     static const u8 kCaptain[6] = { 0, 4, 1, 3, 2, 5 };     // purple, grey, red, white, green, blue
     if (kind == 5 && costume >= 0 && costume < 4) return kLink[costume];
@@ -265,6 +265,11 @@ bool ssb64_fighter_model_load(SSB64FighterModel *m, s32 kind, s32 costume, char 
     if (kind == 0 && costume == SSB64_COSTUME_METAL) {   // Metal Mario's main data (it points at his model); Mario's motions
         s.main_file = llMMarioMainFileID;
         s.attr_off = 0x2A8;                               // (ref: decomp ftdata.c dFTMMarioData o_attributes)
+    }
+    if (costume == SSB64_COSTUME_POLY && kind >= 0 && kind < 12) {
+        u32 file, off;
+        ssb64_poly_main(kind, &file, &off);
+        s.main_file = file, s.attr_off = off;
     }
     return ssb64_fighter_model_load_src(m, &s, costume, err, errlen);
 }
@@ -1300,6 +1305,7 @@ bool ssb64_hud_piece_load(s32 piece, RmImage *out)
     }
     s32 kind, costume = 0, gkind = -1, colour = 0;
     bool metal = false;
+    u32 poly_file = 0, poly_off = 0;   // a polygon's stock icon
     if (piece >= SSB64_HUD_EMBLEM) {
         const s32 k = piece - SSB64_HUD_EMBLEM;
         colour = k & 7, kind = (k >> 3) & 15, gkind = k >> 7;
@@ -1308,6 +1314,7 @@ bool ssb64_hud_piece_load(s32 piece, RmImage *out)
     } else if (piece >= SSB64_HUD_STOCK) {
         kind = (piece - SSB64_HUD_STOCK) >> 4, costume = (piece - SSB64_HUD_STOCK) & 15;
         metal = kind == 0 && costume == SSB64_COSTUME_METAL;
+        if (kind < 12 && costume == SSB64_COSTUME_POLY) ssb64_poly_main(kind, &poly_file, &poly_off);
         costume = costume_frame(kind, costume);
     } else {
         return false;
@@ -1315,12 +1322,12 @@ bool ssb64_hud_piece_load(s32 piece, RmImage *out)
     if (kind >= SM_ARRAY_COUNT(kSSB64Chars) || !kSSB64Chars[kind].main_file) return false;
     // ref: src/ft/fttypes.h FTSprites { stock_sprite, stock_luts, emblem }, FTAttributes.sprites
     ssb64_rom_reset_arena();
-    vaddr32 attr_v = ssb64_file_load(metal ? llMMarioMainFileID : kSSB64Chars[kind].main_file);
+    vaddr32 attr_v = ssb64_file_load(poly_file ? poly_file : metal ? llMMarioMainFileID : kSSB64Chars[kind].main_file);
     vaddr32 gd_v = gkind >= 0 ? ssb64_file_load(kGroundFiles[gkind].file_id) : 0;
     GbiMem gm;
     take_mem(&gm);
     bool ok = false;
-    const u8 *attr = attr_v ? gbi_ptr(&gm, attr_v + (metal ? 0x2A8 : kSSB64Chars[kind].attr_off), FTAttributes_SIZE) : NULL;
+    const u8 *attr = attr_v ? gbi_ptr(&gm, attr_v + (poly_file ? poly_off : metal ? 0x2A8 : kSSB64Chars[kind].attr_off), FTAttributes_SIZE) : NULL;
     const u8 *spr = attr && FTAttributes_sprites_v(attr) ? gbi_ptr(&gm, FTAttributes_sprites_v(attr), 12) : NULL;
     if (spr && gkind < 0) {
         const u32 sprite_v = be_u32(spr), luts_v = be_u32(spr + 4);

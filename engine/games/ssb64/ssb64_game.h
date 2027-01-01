@@ -39,6 +39,7 @@ enum { SSB64_KATTR_MARIO_FIREBALL, SSB64_KATTR_LUIGI_FIREBALL, SSB64_KATTR_FOX_B
 typedef struct SSB64Char {
     CharData base;                  // base.kind = nFTKind
     vaddr32 attr_metal;             // Mario: Metal Mario's FTAttributes; DK: Giant DK's (the loadout picks it)
+    vaddr32 attr_poly;              // its Fighting Polygon's FTAttributes (loadout 0xA0 + difficulty)
     vaddr32 attr;                   // FTAttributes in the match's SSB64 arena (read via ssb64_attr)
     vaddr32 motion_base;            // the fighter's MainMotion file in the arena: a script event's / throw desc's tunable offset is from it
     const SSB64MotionDesc *motions; // generated table (static)
@@ -66,7 +67,7 @@ static inline const SSB64Char *ssb64_char(const World *w, const Entity *e) { ret
 static inline bool ssb64_1p_team(const World *w, const Entity *e)
 {
     const u8 l = sm_entity_loadout(w, e) & 0xF0;
-    return l == 0xE0 || l == 0xD0;
+    return l == 0xE0 || l == 0xD0 || l == 0xA0;
 }
 // 1P GAME's sides with team attack off (loadout 0xC0: you and your allies; 0xB0: the Mario Bros.)
 static inline bool ssb64_friends(const World *w, const Entity *a, const Entity *b)
@@ -79,16 +80,17 @@ static inline bool ssb64_friends(const World *w, const Entity *a, const Entity *
 // relative to the normal handicap 9 (attack 1.09, defence 0.9174312).
 static inline f32 ssb64_1p_kb_mul(const World *w, const Entity *vic, const Entity *atk)
 {
-    static const f32 kAtk[2][5] = { { 0.5F, 0.55F, 0.6F, 0.65F, 0.7F }, { 0.75F, 0.8F, 0.85F, 0.9F, 0.95F } };
-    static const f32 kDef[2][5] = { { 5.0F, 4.0F, 3.3333333F, 2.8571429F, 2.5F }, { 1.8181818F, 1.6949153F, 1.5873016F, 1.4925373F, 1.4084507F } };
+    static const f32 kAtk[3][5] = { { 0.5F, 0.55F, 0.6F, 0.65F, 0.7F }, { 0.75F, 0.8F, 0.85F, 0.9F, 0.95F }, { 0.65F, 0.7F, 0.74F, 0.77F, 0.8F } };
+    static const f32 kDef[3][5] = { { 5.0F, 4.0F, 3.3333333F, 2.8571429F, 2.5F }, { 1.8181818F, 1.6949153F, 1.5873016F, 1.4925373F, 1.4084507F },
+                                    { 3.3333333F, 2.8571429F, 2.5F, 2.2222222F, 2.0F } };
     f32 m = 1.0F;
     if (ssb64_1p_team(w, vic)) {
         const u8 l = sm_entity_loadout(w, vic);
-        m *= kDef[(l & 0xF0) == 0xD0][(l & 15) % 5] / 0.9174312F;
+        m *= kDef[(l & 0xF0) == 0xD0 ? 1 : (l & 0xF0) == 0xA0 ? 2 : 0][(l & 15) % 5] / 0.9174312F;
     }
     if (atk && atk->kind == SM_KIND_FIGHTER && ssb64_1p_team(w, atk)) {
         const u8 l = sm_entity_loadout(w, atk);
-        m *= kAtk[(l & 0xF0) == 0xD0][(l & 15) % 5] / 1.09F;
+        m *= kAtk[(l & 0xF0) == 0xD0 ? 1 : (l & 0xF0) == 0xA0 ? 2 : 0][(l & 15) % 5] / 1.09F;
     }
     return m;
 }
@@ -97,7 +99,7 @@ static inline DataPtr ssb64_attr(const World *w, const Entity *e)
 {
     const SSB64Char *c = ssb64_char(w, e);
     const bool metal = c->attr_metal && sm_entity_loadout(w, e) == 0xFF;   // SSB64_LOADOUT_METAL
-    DataPtr base = data_ptr(world_data(w, SM_GAME_SSB64), metal ? c->attr_metal : c->attr);
+    DataPtr base = data_ptr(world_data(w, SM_GAME_SSB64), metal ? c->attr_metal : c->attr_poly && (sm_entity_loadout(w, e) & 0xF0) == 0xA0 ? c->attr_poly : c->attr);
     const SmPack *pk = sim_ofc(w)->pack;
     // lab mode: a patched copy while a commit or the match's pack names attributes (ssb64_tune.h), else the data itself
     return (w->params.n || (pk && pk->n)) ? ssb64_attr_patched(w, e, base) : base;

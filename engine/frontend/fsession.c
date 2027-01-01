@@ -89,7 +89,7 @@ static const struct { s32 gkind; const char *label; } kSSB64VSStages[] = {
     { SSB64_GR_CASTLE, "CASTLE" }, { SSB64_GR_SECTOR, "SECTOR Z" }, { SSB64_GR_JUNGLE, "JUNGLE" },
     { SSB64_GR_ZEBES, "ZEBES" }, { SSB64_GR_HYRULE, "HYRULE" }, { SSB64_GR_YOSTER, "YOSHI" },
     { SSB64_GR_PUPUPU, "DREAM LAND" }, { SSB64_GR_YAMABUKI, "SAFFRON" }, { SSB64_GR_INISHIE, "MUSHROOM" },
-    { SSB64_GR_METAL, "META CRYSTAL" },
+    { SSB64_GR_METAL, "META CRYSTAL" }, { SSB64_GR_ZAKO, "DUEL ZONE" },
 };
 _Static_assert(SM_ARRAY_COUNT(kSSB64VSStages) + MATCH_MELEE_STAGES + MATCH_BRAWL_STAGES + MATCH_SM4SH_STAGES + MATCH_ULT_STAGES <= SESSION_MAX_STAGES,
                "every game's stages fit one content (a part's loops add them unchecked)");
@@ -3632,6 +3632,7 @@ static void cpu_inputs(FSession *s, PadFrame *in)
         if (!mslot_cpu(&d->slot[p]) || (s->cpu_external & (1u << p))) continue;
         if (live) in[p] = cpu_think(&s->sim.world, d->seed, p, MSLOT_CPU_LEVEL(d->slot[p].flags), &s->st.cpu[p]);
         else memset(&in[p], 0, sizeof in[p]);
+        if ((d->slot[p].loadout & 0xF0) == 0xA0) in[p].buttons &= (u16)~PAD_B;   // (a Fighting Polygon has no specials)
     }
 }
 

@@ -1,5 +1,6 @@
 // ssb64_game.c — the SSB64 game module: characters, status entry, animation timing, input,
 // and the per-frame phases. Behaviour follows the decomp as a specification (`// ref:`).
+#include "ssb64_model.h"
 #include "ssb64_game.h"
 
 #include <stdio.h>
@@ -48,6 +49,12 @@ s32 ssb64_match_add_char(MatchAssets *a, s32 fkind)
     c->base.game = SM_GAME_SSB64;
     c->base.kind = fkind;
     c->attr = main + d->attr_off;
+    if (fkind >= 0 && fkind < 12) {
+        u32 file, off;
+        ssb64_poly_main(fkind, &file, &off);
+        const vaddr32 poly = ssb64_file_load(file);
+        c->attr_poly = poly ? poly + off : 0;
+    }
     if (fkind == 0) {   // Metal Mario's (ref: decomp dFTMMarioData o_attributes)
         const vaddr32 metal = ssb64_file_load(llMMarioMainFileID);
         c->attr_metal = metal ? metal + 0x2A8 : 0;

@@ -341,7 +341,7 @@ static bool ssb64_hud(HgState *g, const World *w, const HudPlayer *p, s32 np, u3
     // 1P GAME's Yoshi Team: an icon for each one left, two rows at the screen's top left (10, then 8), as the original
     const f32 left = (v->ui_x0 - c.x0) / s, top = (v->ui_y0 - c.y0) / s;
     for (int i = 0; i < ladder_yoshi_count; i++)
-        put(dl, m, &c, UI_IMG_SSB64_HUD(SSB64_HUD_STOCK_ID(ladder_icon_kind, ladder_yoshi_icon[i])),
+        put(dl, m, &c, UI_IMG_SSB64_HUD(SSB64_HUD_STOCK_ID(ladder_yoshi_icon[i] >> 8, ladder_yoshi_icon[i] & 15)),
             left + 10.0F + (f32)(i % 10) * 10.5F, top + 10.0F + (f32)(i / 10) * 11.0F, 1.0F, 0xFFFFFFFFu);
     return true;
 }

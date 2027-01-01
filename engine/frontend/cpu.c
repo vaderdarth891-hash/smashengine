@@ -236,7 +236,8 @@ PadFrame cpu_think(const World *w, u32 seed, s32 port, s32 level, CpuBrain *b)
     for (s32 q = 0; q < SM_MAX_PORTS && q < SESSION_MAX_PLAYERS; q++) {
         if (q == port || w->rules.out[q]) continue;
         const u8 mine = sm_port_loadout(w, port) & 0xF0, theirs = sm_port_loadout(w, q) & 0xF0;
-        if ((mine == 0xE0 || mine == 0xD0) && (theirs == 0xE0 || theirs == 0xD0)) continue;   // (a 1P enemy team: ssb64_1p_team)
+        if ((mine == 0xE0 || mine == 0xD0) && (theirs == 0xE0 || theirs == 0xD0)) continue;
+        if (mine == 0xA0 && theirs == 0xA0) continue;   // (a 1P enemy team: ssb64_1p_team)
         if ((mine == 0xC0 || mine == 0xB0) && theirs == mine) continue;                        // (a 1P side: ssb64_friends)
         const Entity *e = player_active_c(w, q);
         if (!e || e->kind != SM_KIND_FIGHTER) continue;

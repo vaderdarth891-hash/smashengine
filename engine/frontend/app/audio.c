@@ -144,6 +144,7 @@ struct AppAudio {
         u8 *clip;                     // the playing song's file (read whole: it is streamed from memory, decoded as it plays)
         AuClipStream *stream;
         s32 clip_idx;                 // its table entry
+        bool data, data_playing;      // the Characters page wants its own track / is what plays
         u32 gen;                      // the mixer's music_gen when it started the music: another start since means the music isn't its any more
     } mm;
     u32 logged_trips, logged_faults;  // the mixer's safety counters last reported
@@ -2283,6 +2284,7 @@ static void music_norm(AppAudio *a, const LocalSettings *set)
 // Each game's own menu tracks, as its adapter's play_song takes them (the ids its loaders and the picks use).
 static const struct { s32 mgame; s32 game; const char *id; } kMenuTracks[] = {
     { MGAME_SSB64, SM_GAME_SSB64, "ModeSelect" },          // the main menu (gmsound.h nSYAudioBGMModeSelect)
+    { MGAME_SSB64, SM_GAME_SSB64, "Data" },                // DATA > CHARACTERS alone (app_audio_menu_data), never drawn at random
     { MGAME_MELEE, SM_GAME_MELEE, "menu01" },              // audio/menu01.hps: the main menu
     { MGAME_MELEE, SM_GAME_MELEE, "menu3" },               // audio/menu3.hps: its alternate
     { MGAME_BRAWL, SM_GAME_BRAWL, "X02" },                 // sound/strm/X02.brstm: Menu 1
@@ -2329,6 +2331,12 @@ void app_audio_menu_music(AppAudio *a, bool on, u32 games, bool night)
     // had gone missing again on every frame)
     if (on && !a->mm.on) a->mm.tried = 0, a->mm.bad = 0, mm_songs_refresh(a);
     a->mm.on = on, a->mm.games = games;
+}
+
+void app_audio_menu_data(AppAudio *a, bool on)
+{
+    AU_OWN();
+    if (a) a->mm.data = on;
 }
 
 static bool mm_active(const AppAudio *a) { return a->mm.g.self || a->mm.stream; }
@@ -2397,7 +2405,7 @@ static void menu_music(AppAudio *a, const FSession *s)
     // the songs this draw may take: the first since the app opened and every day draw keep to the day groups (data/menu_music.txt:
     // the launcher's song); a night draw takes the "night" groups too. A day / night switch doesn't end the song playing.
     const u32 avail = a->mm.present & ~a->mm.bad & (a->mm.opened && a->mm.night ? ~0u : shellsong_day_mask(&a->mm.songs));
-    const bool songs = avail != 0;
+    const bool songs = avail != 0 && !a->mm.data;
     // A room whose theme names no music of its own (theme.toml menu_music = "shell", the Default theme) keeps the shell's song playing
     // through its character and stage selects: the same stream, never restarted. Any other phase (a match: the stage's music) ends it.
     const ThemeDef *rd = s && (s->st.phase == SESSION_CSS || s->st.phase == SESSION_STAGE) ? themeplay_room_def(a->theme, s) : NULL;
@@ -2406,7 +2414,7 @@ static void menu_music(AppAudio *a, const FSession *s)
     // (the shell plays nothing until a game is installed: PLAY LOCAL's own test, the library's ready games)
     const bool want = (inherit || (a->mm.on && !s)) && !a->have_match && a->ready && a->mm.games && !s_tt_quiet &&
                       !a->game_quiet && !a->music_quiet;
-    if (!want || a->mm.stopping) {
+    if (!want || a->mm.stopping || (mm_active(a) && a->mm.data_playing != a->mm.data)) {
         if (mm_active(a) && !a->mm.stopping) {
             if (a->mix.music_gen == a->mm.gen) au_music_stop(&a->mix, AU_RATE / 4);   // (not another source's music started over it)
             a->mm.stopping = true, a->mm.stop_frame = a->frames;
@@ -2421,6 +2429,7 @@ static void menu_music(AppAudio *a, const FSession *s)
         if (a->mix.music_on) return;   // (playing)
         mm_drop(a);                    // (a song or a track without loop points ended: another draw)
     }
+    if (!mm_active(a)) a->mm.data_playing = a->mm.data;
     if (songs) {
         const u64 t0 = SDL_GetTicksNS();
         u64 r = SDL_GetPerformanceCounter() ^ (a->frames * 0x9E3779B97F4A7C15ull);
@@ -2453,7 +2462,7 @@ static void menu_music(AppAudio *a, const FSession *s)
     }
     s32 cand[MM_TRACKS], n = 0;
     for (s32 t = 0; t < MM_TRACKS; t++)
-        if ((a->mm.games >> kMenuTracks[t].mgame & 1u) && !(a->mm.tried >> t & 1u)) cand[n++] = t;
+        if ((a->mm.games >> kMenuTracks[t].mgame & 1u) && !(a->mm.tried >> t & 1u) && !strcmp(kMenuTracks[t].id, "Data") == a->mm.data) cand[n++] = t;
     if (!n) return;
     u64 r = SDL_GetPerformanceCounter() ^ (a->frames * 0x9E3779B97F4A7C15ull);
     r ^= r >> 29, r *= 0xBF58476D1CE4E5B9ull, r ^= r >> 32;

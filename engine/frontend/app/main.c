@@ -5394,6 +5394,7 @@ static void shell_menu_music(App *a)
     }
     was_shell = is_shell;
     const char *off = SDL_getenv("SM_MENU_MUSIC");
+    app_audio_menu_data(a->audio, a->shell.open && a->shell.screen == SHELL_CHARACTERS);
     app_audio_menu_music(a->audio, !app_session(a) && !a->np && !studio_up() && a->shell.open && !(off && !strcmp(off, "0")), games,
                          a->settings.night);
 }

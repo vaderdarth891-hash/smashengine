@@ -83,6 +83,8 @@ s32 app_audio_mlg_onsets(f32 *t, f32 *w, s32 cap);
 void app_audio_menu_music(AppAudio *a, bool on, u32 games, bool night);
 // Whether the shell's menu music has started once since the app opened (the load trace's "menu music" mark).
 bool app_audio_menu_music_started(void);
+// The Characters page is up: the menu music is SSB64's "Data" track.
+void app_audio_menu_data(AppAudio *a, bool on);
 // The shell's own song playing now (data/menu_music.txt: its info line, else the file's name as the title): false when none plays or
 // it is fading out. The now-playing display and its credit card read it.
 bool app_audio_menu_song(const AppAudio *a, ShellSongInfo *out);

@@ -49,7 +49,7 @@ typedef enum ArtKind {
     ART_BRAWL_BOSS,               // a: -1 the bar (b its piece), else the boss kind (b the hit's frame) (UI_IMG_BRAWL_BOSS_*)
 } ArtKind;
 typedef struct Art { ArtKind kind; s32 a, b; } Art;
-static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile5",
+static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile6",
                                           "icon", "portrait", "render", "stock", "chara_0", "chara_1", "chara_2", "chara_3",
                                           "stage", "stage_thumb", "countdown", "hud", "zako", "event", "tag", "series", "boss" };
 
@@ -377,9 +377,9 @@ static bool profile_page(int part, int f, RmImage *im)
     profile_put(im, 0x20u, 0xBE0, 0xE37D0C, 257, 40);       // arrows
     profile_put(im, 0x20u, 0xC80, 0xE37D0C, 275, 40);
     profile_put(im, 0x10u, 0x30888, 0x000000, 126, 54);     // the bio's backing, the bio
-    profile_put(im, 0x10u, kStory[f], 0xFFFFFF, 126, 54);
     profile_put(im, 0x10u, tall ? 0x28F0 : 0x1230, 0x7D4507, 10, tall ? 44 : 45);
     profile_put(im, 0x10u, kName[f], 0x7D4507, kNameAt[f][0], kNameAt[f][1]);
+    profile_put(im, 0x10u, kStory[f], 0xFFFFFF, 126, 54);
     profile_put(im, 0x10u, 0x25058, 0xCFCFAE, 116, 173);    // the Works panel, the list
     profile_put(im, 0x10u, kWorks[f], 0xBCBFFF, 139, 180);
     return true;

@@ -1895,24 +1895,26 @@ static void device_page(Shell *sh, UiDrawList *dl)
 static ShellAction characters_page(Shell *sh, UiDrawList *dl)
 {
     static s32 who;
-    shtitle(dl, 8.0F, 6.0F, 8.0F, C_TEXT, "CHARACTERS");
-    if (button(sh, dl, (UiRect){ 262.0F, 5.0F, 50.0F, 9.0F }, "BACK", true) || sh->back) {
+    if (sh->back) {   // (B, as the original)
         shell_open(sh, SHELL_HOME);
         return SHELL_ACT_NONE;
     }
-    if (button(sh, dl, (UiRect){ 170.0F, 158.0F, 40.0F, 13.0F }, ">", true)) who = (who + 1) % 12;
-    if (button(sh, dl, (UiRect){ 124.0F, 158.0F, 40.0F, 13.0F }, "<", true)) who = (who + 11) % 12;
-    uidl_image(dl, 10.0F, 24.0F, 104.0F, 26.0F, UI_IMG_SSB64_PROFILE(0, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
-    uidl_image(dl, 118.0F, 20.0F, 194.0F, 72.0F, UI_IMG_SSB64_PROFILE(1, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
-    uidl_image(dl, 118.0F, 95.0F, 194.0F, 27.0F, UI_IMG_SSB64_PROFILE(2, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
-    for (u32 k = 0; k < 3; k++) {   // the specials: input, then name
-        const f32 y = 125.0F + 11.0F * (f32)k;
-        uidl_image(dl, 128.0F, y, 28.0F, 10.0F, UI_IMG_SSB64_PROFILE(6, k), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
-        uidl_image(dl, 160.0F, y, 90.0F, 10.0F, UI_IMG_SSB64_PROFILE(3 + k, who), 0xFFFFFFFFu, UI_IMGF_CONTAIN);
-    }
+    sh->accept = false;   // (left / right or a tap on an arrow turns the page: nothing to press)
+    if (sh->nav_dx) who = (who + 12 + (sh->nav_dx > 0 ? 1 : -1)) % 12;
+    // the original's 320x240 screen at 3/4 size, centred: x = 40 + 0.75 px, y = 0.75 px
+    uidl_rect(dl, 0.0F, 0.0F, UI_SPACE_W, UI_SPACE_H, 0xFF000000u);
+    uidl_image(dl, 68.0F, 25.0F, 60.0F, 60.0F, UI_IMG_SERIES(MGAME_SSB64, who), 0xFF30343Cu, UI_IMGF_CONTAIN);   // the series emblem
+    uidl_image(dl, 40.0F, 0.0F, 240.0F, 180.0F, UI_IMG_SSB64_PROFILE(0, who), 0xFFFFFFFFu, 0);
+    const u32 move = (u32)(SDL_GetTicks() / 2000u) % 3u;
+    uidl_image(dl, 40.0F, 0.0F, 240.0F, 180.0F, UI_IMG_SSB64_PROFILE(1 + move, who), 0xFFFFFFFFu, 0);
     // the fighter in its idle loop: the victory screen's box scene (role 2: plain wait, no winner's actor), turned 20 degrees
     const u32 tick = (u32)(SDL_GetTicks() * 60u / 1000u) & 0xFFFFu;
-    uidl_model(dl, 40.0F, 52.0F, 76.0F, 104.0F, UI_MODEL_RESULT_FIGHTER, (u32)who, (u32)MGAME_SSB64 | 2u << 8 | tick << 16, 200u << 16);
+    uidl_model(dl, 48.0F, 52.0F, 76.0F, 98.0F, UI_MODEL_RESULT_FIGHTER, (u32)who, (u32)MGAME_SSB64 | 2u << 8 | tick << 16, 200u << 16);
+    // tap areas over the arrows: the stops without their drawing
+    const s32 drawn = dl->count;
+    if (button(sh, dl, (UiRect){ 226.0F, 24.0F, 14.0F, 20.0F }, "<", true)) who = (who + 11) % 12;
+    if (button(sh, dl, (UiRect){ 242.0F, 24.0F, 14.0F, 20.0F }, ">", true)) who = (who + 1) % 12;
+    dl->count = drawn;
     return SHELL_ACT_NONE;
 }
 

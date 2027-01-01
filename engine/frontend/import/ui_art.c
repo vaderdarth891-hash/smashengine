@@ -49,7 +49,7 @@ typedef enum ArtKind {
     ART_BRAWL_BOSS,               // a: -1 the bar (b its piece), else the boss kind (b the hit's frame) (UI_IMG_BRAWL_BOSS_*)
 } ArtKind;
 typedef struct Art { ArtKind kind; s32 a, b; } Art;
-static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile4",
+static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile5",
                                           "icon", "portrait", "render", "stock", "chara_0", "chara_1", "chara_2", "chara_3",
                                           "stage", "stage_thumb", "countdown", "hud", "zako", "event", "tag", "series", "boss" };
 
@@ -99,7 +99,7 @@ static bool art_of(u32 id, bool have_ssb64, Art *art)
         *art = (Art){ ART_SSB64_HUD, (s32)(id - UI_IMG_SSB64_HUD(0)), 0 };
         return true;
     }
-    if (id >= UI_IMG_SSB64_PROFILE(0, 0) && id < UI_IMG_SSB64_PROFILE(6, 3)) {
+    if (id >= UI_IMG_SSB64_PROFILE(0, 0) && id < UI_IMG_SSB64_PROFILE(4, 0)) {
         if (!have_ssb64) return false;
         *art = (Art){ ART_SSB64_PROFILE, (s32)(id - UI_IMG_SSB64_PROFILE(0, 0)), 0 };
         return true;
@@ -332,6 +332,59 @@ static bool series_image(s32 game, s32 kind, RmImage *im)
     return ok2;
 }
 
+// DATA > CHARACTERS, composed as the game lays it out on its 320x240 screen (ref: src/mn/mndata/mncharacters.c).
+static void profile_put(RmImage *cv, u32 file, u32 off, u32 rgb, int x, int y)
+{
+    const u8 prim[4] = { (u8)(rgb >> 16), (u8)(rgb >> 8), (u8)rgb, 255 };
+    RmImage t;
+    memset(&t, 0, sizeof t);
+    if (ssb64_sprite_load_lit(file, off, prim, NULL, &t))
+        for (int j = 0; j < t.h && y + j < cv->h; j++)
+            for (int i = 0; i < t.w && x + i < cv->w; i++) {
+                const u8 *p = &t.rgba[((size_t)j * t.w + (size_t)i) * 4];
+                u8 *q = &cv->rgba[((size_t)(y + j) * cv->w + (size_t)(x + i)) * 4];
+                const u32 sa = p[3], da = q[3] * (255u - sa) / 255u, oa = sa + da;
+                if (!oa) continue;
+                for (int c = 0; c < 3; c++) q[c] = (u8)((p[c] * sa + q[c] * da) / oa);
+                q[3] = (u8)oa;
+            }
+    free(t.rgba);
+}
+
+// part 0: the fighter's page; parts 1..3: its Up, neutral and Down special's input and name
+static bool profile_page(int part, int f, RmImage *im)
+{
+    static const u32 kName[12] = { 0x2F98, 0x33A0, 0x4290, 0x4910, 0x4F78, 0x5398, 0x58F8, 0x6828, 0x6E48, 0x7628, 0x82E0, 0x8828 };
+    static const u32 kStory[12] = { 0xACA8, 0xD128, 0xF5A8, 0x11A28, 0x13EA8, 0x16328, 0x187A8, 0x1AC28, 0x1D0A8, 0x1F528, 0x219A8, 0x23E28 };
+    static const u32 kWorks[12] = { 0x25AB8, 0x26518, 0x26F78, 0x279D8, 0x28438, 0x28E98, 0x298F8, 0x2A358, 0x2ADB8, 0x2B818, 0x2C278, 0x2CCD8 };
+    static const u8 kNameAt[12][2] = { { 33, 50 }, { 46, 51 }, { 24, 51 }, { 24, 51 }, { 38, 50 }, { 44, 49 }, { 32, 49 }, { 24, 48 }, { 34, 49 }, { 23, 50 }, { 34, 49 }, { 42, 52 } };
+    static const u32 kInput[3] = { 0x2CDA8, 0x2CE78, 0x2CF48 };
+    static const u32 kMove[3][12] = {
+        { 0x2D088, 0x2D1C8, 0x2D308, 0x2D448, 0x2D088, 0x2D588, 0x2D6C8, 0x2D808, 0x2D948, 0x2DA88, 0x2DBC8, 0x2DD08 },
+        { 0x2DE48, 0x2DF88, 0x2E0C8, 0x2E208, 0x2DE48, 0x2E348, 0x2E488, 0x2E5C8, 0x2E740, 0x2E888, 0x2E9C8, 0x2EB08 },
+        { 0x2EC48, 0x2ED88, 0x2EEC8, 0x2F008, 0x2F148, 0x2F288, 0x2F3C8, 0x2F508, 0x2F648, 0x2F788, 0x2F8C8, 0x2FA08 } };
+    im->rgba = calloc(320u * 240u, 4);
+    if (!im->rgba) return false;
+    im->w = 320, im->h = 240;
+    if (part > 0) {
+        profile_put(im, 0x10u, kInput[part - 1], 0xE37D0C, 24, 199);
+        profile_put(im, 0x10u, kMove[part - 1][f], 0xE37D0C, 24, 210);
+        return true;
+    }
+    const bool tall = f == 7 || f == 10;                    // Captain Falcon, Jigglypuff
+    profile_put(im, 0x20u, 0xB40, 0x5F5846, 23, 17);        // DATA
+    profile_put(im, 0x10u, 0x630, 0xF2C70D, 157, 23);       // Characters
+    profile_put(im, 0x20u, 0xBE0, 0xE37D0C, 257, 40);       // arrows
+    profile_put(im, 0x20u, 0xC80, 0xE37D0C, 275, 40);
+    profile_put(im, 0x10u, 0x30888, 0x000000, 126, 54);     // the bio's backing, the bio
+    profile_put(im, 0x10u, kStory[f], 0xFFFFFF, 126, 54);
+    profile_put(im, 0x10u, tall ? 0x28F0 : 0x1230, 0x7D4507, 10, tall ? 44 : 45);
+    profile_put(im, 0x10u, kName[f], 0x7D4507, kNameAt[f][0], kNameAt[f][1]);
+    profile_put(im, 0x10u, 0x25058, 0xCFCFAE, 116, 173);    // the Works panel, the list
+    profile_put(im, 0x10u, kWorks[f], 0xBCBFFF, 139, 180);
+    return true;
+}
+
 static bool art_build(void *user, RmImage *im)
 {
     const Art *a = user;
@@ -354,46 +407,7 @@ static bool art_build(void *user, RmImage *im)
     case ART_SSB64_PORTRAIT: return ssb64_portrait_load(a->a, im);
     // ref: mnPlayersVSMakeWallpaper: llMNSelectCommonStoneBackgroundSprite (file 21), wrapped
     case ART_SSB64_CSS_BG: return ssb64_sprite_load(llMNSelectCommonFileID, llMNSelectCommonStoneBackgroundSprite, im);
-    case ART_SSB64_PROFILE: {
-        // ref: src/mn/mndata/mncharacters.c; file 16's sprites (names, bios, works), drawn white and tinted by the page
-        static const u32 kOff[75] = {
-            0x2F98, 0x33A0, 0x4290, 0x4910, 0x4F78, 0x5398, 0x58F8, 0x6828, 0x6E48, 0x7628, 0x82E0, 0x8828,
-            0xACA8, 0xD128, 0xF5A8, 0x11A28, 0x13EA8, 0x16328, 0x187A8, 0x1AC28, 0x1D0A8, 0x1F528, 0x219A8, 0x23E28,
-            0x25AB8, 0x26518, 0x26F78, 0x279D8, 0x28438, 0x28E98, 0x298F8, 0x2A358, 0x2ADB8, 0x2B818, 0x2C278, 0x2CCD8,
-            // the specials' names: Up, neutral, Down (Luigi's first two are Mario's)
-            0x2D088, 0x2D1C8, 0x2D308, 0x2D448, 0x2D088, 0x2D588, 0x2D6C8, 0x2D808, 0x2D948, 0x2DA88, 0x2DBC8, 0x2DD08,
-            0x2DE48, 0x2DF88, 0x2E0C8, 0x2E208, 0x2DE48, 0x2E348, 0x2E488, 0x2E5C8, 0x2E740, 0x2E888, 0x2E9C8, 0x2EB08,
-            0x2EC48, 0x2ED88, 0x2EEC8, 0x2F008, 0x2F148, 0x2F288, 0x2F3C8, 0x2F508, 0x2F648, 0x2F788, 0x2F8C8, 0x2FA08,
-            // their inputs
-            0x2CDA8, 0x2CE78, 0x2CF48 };
-        static const u8 kWhite[4] = { 255, 255, 255, 255 };
-        if (a->a < 0 || a->a >= 75) return false;
-        // one canvas per kind (the largest of its 12), so every fighter's text is drawn at the same scale
-        const int part = a->a / 12;
-        u32 cw = 0, ch = 0;
-        const int first = a->a < 36 ? part * 12 : a->a < 72 ? 36 : 72, count = a->a < 36 ? 12 : a->a < 72 ? 36 : 3;
-        for (int k = first; k < first + count; k++) {
-            RmImage t;
-            memset(&t, 0, sizeof t);
-            if (ssb64_sprite_load_lit(0x10u, kOff[k], kWhite, NULL, &t)) {
-                if (t.w > cw) cw = t.w;
-                if (t.h > ch) ch = t.h;
-            }
-            free(t.rgba);
-        }
-        RmImage one;
-        memset(&one, 0, sizeof one);
-        if (!ssb64_sprite_load_lit(0x10u, kOff[a->a], kWhite, NULL, &one) || one.w > cw || one.h > ch) { free(one.rgba); return false; }
-        im->rgba = calloc((size_t)cw * ch, 4);
-        if (!im->rgba) { free(one.rgba); return false; }
-        im->w = (u16)cw;
-        im->h = (u16)ch;
-        const u32 ox = part == 0 ? (cw - one.w) / 2u : 0u, oy = part == 0 ? (ch - one.h) / 2u : 0u;   // names centred, text top left
-        for (u32 y = 0; y < one.h; y++)
-            memcpy(&im->rgba[((size_t)(oy + y) * cw + ox) * 4], &one.rgba[(size_t)y * one.w * 4], (size_t)one.w * 4);
-        free(one.rgba);
-        return true;
-    }
+    case ART_SSB64_PROFILE: return a->a >= 0 && a->a < 48 && profile_page(a->a / 12, a->a % 12, im);
     case ART_ULT_ICON: case ART_ULT_PORTRAIT: case ART_ULT_STOCK: case ART_ULT_RENDER: {
         // (the game's data must be open: ult_open)
         static const s32 kChara[] = { ULT_ART_CSS_ICON, ULT_ART_CSS_RENDER, ULT_ART_STOCK, ULT_ART_RENDER };

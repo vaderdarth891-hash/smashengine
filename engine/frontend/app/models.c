@@ -14930,7 +14930,7 @@ static void data_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, 
     ssb64_clip_pose(&e->m, clip[i], e->m.motion[motion[i]].flags, fmodf(t, clip[i]->length > 1.0F ? clip[i]->length : 1.0F), pos, rot,
                     ssb64_demo_scale(kind), world, &tree);
     SSB64PartState ps;
-    ssb64_parts_default(&e->m, &ps);
+    ssb64_parts_layered(&e->m, kind == 8 && st.motion_kind < 3 && i > 0 ? motion[i - 1] : -1, i > 0 ? len[i - 1] : 0.0F, false, motion[i], t, &ps, -1, 0);   // (the motion script's face and hands)
     u32 parts[SSB64_JOINTS];
     const u32 count = fighter_parts(e, &tree, &ps, parts);
     palette(world, &tree, pal);

@@ -68,6 +68,13 @@ static inline bool ssb64_1p_team(const World *w, const Entity *e)
     const u8 l = sm_entity_loadout(w, e) & 0xF0;
     return l == 0xE0 || l == 0xD0;
 }
+// 1P GAME's sides with team attack off (loadout 0xC0: you and your allies; 0xB0: the Mario Bros.)
+static inline bool ssb64_friends(const World *w, const Entity *a, const Entity *b)
+{
+    if (a == b || a->kind != SM_KIND_FIGHTER || b->kind != SM_KIND_FIGHTER) return false;
+    const u8 l = sm_entity_loadout(w, a) & 0xF0;
+    return (l == 0xC0 || l == 0xB0) && (sm_entity_loadout(w, b) & 0xF0) == l;
+}
 // The knockback multiplier of the original's 1P handicaps (ref: decomp sc1pgame.c stage table, dFTCommonDataHandicapTable),
 // relative to the normal handicap 9 (attack 1.09, defence 0.9174312).
 static inline f32 ssb64_1p_kb_mul(const World *w, const Entity *vic, const Entity *atk)

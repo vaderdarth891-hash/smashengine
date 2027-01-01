@@ -4048,6 +4048,7 @@ static void night_flag(App *a)
 static void session_stop(App *a, const char *msg);
 static bool s_metal_mario;   // 1P ladder: player 2 is drawn as Metal Mario
 static bool s_giant_dk;      // 1P ladder: player 2 has Giant DK's stats
+static int s_allies, s_enemies;   // 1P ladder: the fight's allies (on the ports after the enemies) and enemies
 static u8 s_team_loadout;     // 1P ladder: the enemy team's mark (ssb64_game.h ssb64_1p_team), 0 none
 
 static bool session_start_local(App *a, char *err, size_t errlen)
@@ -4242,6 +4243,17 @@ static bool session_start_local(App *a, char *err, size_t errlen)
     if (s_metal_mario) d.slot[1].costume = 15, d.slot[1].loadout = 0xFF;   // SSB64_COSTUME_METAL, SSB64_LOADOUT_METAL
     if (s_giant_dk) d.slot[1].loadout = 0xFF;
     for (s32 i = 1; s_team_loadout && i < a->nplayers; i++) d.slot[i].loadout = s_team_loadout;
+    if (s_allies) {   // you and your allies on one side; the CPU levels are the original's
+        d.slot[0].loadout = 0xC0;
+        for (s32 i = 1; i <= s_enemies; i++)
+            if (s_enemies > 1) d.slot[i].loadout = 0xB0;
+        static const u8 kMario[9] = { 5, 5, 5, 5, 5, 4, 4, 2, 2 }, kKong[9] = { 4, 4, 4, 4, 4, 3, 3, 2, 2 };
+        for (s32 i = s_enemies + 1; i <= s_enemies + s_allies; i++) {
+            d.slot[i].loadout = 0xC0;
+            const u32 level = (s_enemies > 1 ? kMario : kKong)[(ladder_level - 1) % 9];
+            d.slot[i].flags = (d.slot[i].flags & 15) | (level << 4);
+        }
+    }
     a->local->event_force = sevent_find(a->event_arg);   // --event, --event-screen
     if (a->stage_select) fsession_open_stage_select(a->local, &d);
     else fsession_start_loading(a->local, &d);
@@ -4256,14 +4268,14 @@ static bool session_start_local(App *a, char *err, size_t errlen)
 
 // --- 1P GAME (ladder.h) ------------------------------------------------------------------------
 
-typedef struct LadderFight { const char *stage; int n, kind[3], stocks; } LadderFight;
+typedef struct LadderFight { const char *stage; int n, kind[3], stocks, allies; } LadderFight;
 static const LadderFight kLadder[] = {   // kinds: 0 Mario, 1 Fox, 2 DK, 3 Samus, 4 Luigi, 5 Link, 6 Yoshi, 8 Kirby, 9 Pikachu
     { "HYRULE",     1, { 5 },       2 },
     { "YOSHI",      3, { 6, 6, 6 }, 2 },
     { "SECTOR Z",   1, { 1 },       2 },
-    { "CASTLE",     2, { 0, 4 },    2 },
+    { "CASTLE",     2, { 0, 4 },    2, 1 },
     { "SAFFRON",    1, { 9 },       2 },
-    { "JUNGLE",     1, { 2 },       2 },
+    { "JUNGLE",     1, { 2 },       2, 2 },
     { "DREAM LAND", 2, { 8, 8 },    2 },
     { "ZEBES",      1, { 3 },       2 },
     { "META CRYSTAL", 1, { 0 },     2 },   // Metal Mario's stage (a normal Mario stands in for now)
@@ -4300,6 +4312,14 @@ static void team_deal(void)
     }
 }
 
+static void ladder_out(World *w, int port)
+{
+    if (w->rules.out[port]) return;
+    Entity *e = player_active(w, port);
+    w->rules.stocks[port] = 0, w->rules.out[port] = 1;
+    if (e) e->kind = SM_KIND_NONE;
+}
+
 static void team_frame(App *a)
 {
     if (a->local->st.phase != SESSION_MATCH) return;
@@ -4309,7 +4329,7 @@ static void team_frame(App *a)
         if (w->rules.stocks[1] != kLadder[s_ladder.step].stocks) return;   // (the match's stocks aren't dealt yet)
         s_team.set = true;
         if (!s_team.total) {   // as the original: every enemy has one stock
-            for (int i = 1; i <= kLadder[s_ladder.step].n; i++) w->rules.stocks[i] = 1;
+            for (int i = 1; i <= kLadder[s_ladder.step].n + kLadder[s_ladder.step].allies; i++) w->rules.stocks[i] = 1;
             return;
         }
         for (int i = 1; i <= s_team.out; i++) {
@@ -4322,7 +4342,22 @@ static void team_frame(App *a)
         for (int i = 0; i < s_team.total; i++) ladder_yoshi_icon[i] = s_team.color[i];
         ladder_yoshi_count = s_team.total;
     }
-    if (!s_team.total) return;
+    if (!s_team.total) {
+        const LadderFight *f = &kLadder[s_ladder.step];
+        if (!f->allies) return;
+        bool enemies = false;
+        for (int i = 1; i <= f->n; i++) enemies |= !w->rules.out[i];
+        if (!enemies)   // won: the allies leave, so you're the last one
+            for (int i = f->n + 1; i <= f->n + f->allies; i++) ladder_out(w, i);
+        else if (w->rules.out[0]) {   // lost: one enemy stays as the winner
+            int keep = 0;
+            for (int i = 1; i <= f->n + f->allies; i++) {
+                if (!keep && i <= f->n && !w->rules.out[i]) keep = i;
+                else ladder_out(w, i);
+            }
+        }
+        return;
+    }
     for (int i = 1; i <= s_team.out; i++) {
         Entity *e = player_active(w, i);
         const bool back = e && e->sm.id != SSB64_ST_DEADDOWN && e->sm.id != SSB64_ST_DEADLEFTRIGHT &&
@@ -4371,20 +4406,26 @@ static bool ladder_start(App *a, char *err, size_t errlen)
     const u32 lanes = a->cpu_lanes;
     const char *stage = a->quick_stage_name;
     bool ok = a->content.manifest != NULL && (a->content.games & (1u << MGAME_SSB64));
-    for (int i = 0; ok && i <= f->n; i++) {
-        const int kind = i ? f->kind[i - 1] : ladder_pick;
+    int ally[2] = { 0, 0 };   // random, never your fighter (nor Mario against the Mario Bros.), no two alike
+    for (int i = 0; i < f->allies; i++)
+        do ally[i] = (int)SDL_rand(LADDER_FIGHTERS);
+        while (ally[i] == ladder_pick || (f->n > 1 && ally[i] == 0) || (i && ally[i] == ally[0]));
+    for (int i = 0; ok && i <= f->n + f->allies; i++) {
+        const int kind = !i ? ladder_pick : i <= f->n ? f->kind[i - 1] : ally[i - f->n - 1];
         a->pl_game[i] = MGAME_SSB64;
         const char *id = ladder_id(&a->content, kind);
         snprintf(a->pl_fighter[i], sizeof a->pl_fighter[i], "%s", id ? id : "");
         a->pl_hybrid[i][0] = 0;
         a->pl_costume[i] = i == 0 ? 0 : (kind == ladder_pick ? i : (i - 1) % 4);
+        if (i > f->n) a->pl_costume[i] = f->n > 1 && kind == 4 ? 1 : 0;   // (an ally; Luigi beside the Mario Bros. changes)
+        if (i == 1 && f->n == 1 && kind == 2) a->pl_costume[i] = 0;       // (Giant DK is his own fighter: never recoloured)
         ok = id != NULL;
     }
     if (ok) {
         a->quick = true, a->stage_select = false;
         a->quick_game = a->quick_stage_game = MGAME_SSB64;
-        a->nplayers = f->n + 1;
-        a->cpu_lanes = ((1u << f->n) - 1u) << 1;
+        a->nplayers = f->n + 1 + f->allies;
+        a->cpu_lanes = ((1u << (f->n + f->allies)) - 1u) << 1;
         a->cpu_level = ladder_level + (f->n > 1 && f->kind[0] == 8 && ladder_level < 9);   // (Kirby Team: more aggressive)
         a->stocks_arg = f->stocks;
         a->quick_stage_name = f->stage;
@@ -4393,7 +4434,9 @@ static bool ladder_start(App *a, char *err, size_t errlen)
         static const u8 kDiff[9] = { 0, 0, 1, 1, 2, 3, 3, 4, 4 };   // CPU level -> the original's difficulty
         const u8 d = kDiff[(ladder_level - 1) % 9];
         s_team_loadout = ladder_team() == 18 ? (u8)(0xE0 + d) : ladder_team() == 8 ? (u8)(0xD0 + d) : 0;
+        s_allies = f->allies, s_enemies = f->n;
         ok = session_start_local(a, err, errlen);
+        s_allies = 0;
         s_metal_mario = s_giant_dk = false;
         s_team_loadout = 0;
         if (!ok && a->local) session_stop(a, NULL);

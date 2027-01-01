@@ -49,7 +49,7 @@ typedef enum ArtKind {
     ART_BRAWL_BOSS,               // a: -1 the bar (b its piece), else the boss kind (b the hit's frame) (UI_IMG_BRAWL_BOSS_*)
 } ArtKind;
 typedef struct Art { ArtKind kind; s32 a, b; } Art;
-static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile",
+static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile2",
                                           "icon", "portrait", "render", "stock", "chara_0", "chara_1", "chara_2", "chara_3",
                                           "stage", "stage_thumb", "countdown", "hud", "zako", "event", "tag", "series", "boss" };
 

@@ -1156,7 +1156,20 @@ static bool sprite_decode_lut(const GbiMem *gm, u32 v, u32 lut_v, RmImage *out)
         u32 buf = bitmap_buf_v(b);
         if (bw <= 0 || bh <= 0 || !buf) continue;
         u32 stride = ((u32)bwi * bits + 7) / 8;
-        u8 *img = gbi_decode_image(gm, buf + (u32)bt * stride + (((u32)bs * bits) >> 3), fmt, siz, (u32)bw, (u32)bh, stride,
+        u8 *img;
+        if (siz == 4) {   // G_IM_SIZ_4c: 2 bits a texel, expanded to 4 before the load (ref: src/lb/lbcommon.c:lbCommonDecodeBitmapSiz4b)
+            const u8 *c = gbi_ptr(gm, buf, ((u32)bwi * (u32)(bt + bh) + 3) / 4);
+            if (!c) continue;
+            img = calloc((size_t)bw * (size_t)bh, 4);
+            for (s32 yy = 0; yy < bh; yy++)
+                for (s32 xx = 0; xx < bw; xx++) {
+                    u32 col = (u32)(bs + xx), at = ((col >> 1) ^ ((yy & 1) ? 4u : 0u)) * 2u + (col & 1u);   // (odd rows swizzled, as 4b)
+                    u32 n = (u32)(bt + yy) * (u32)bwi + at;
+                    u32 t = ((c[n >> 2] >> (6 - 2 * (n & 3))) & 3u) * 85u;
+                    memset(&img[((size_t)yy * (size_t)bw + (size_t)xx) * 4], (int)t, 4);
+                }
+        } else
+            img = gbi_decode_image(gm, buf + (u32)bt * stride + (((u32)bs * bits) >> 3), fmt, siz, (u32)bw, (u32)bh, stride,
                                    lut, false, true);
         for (s32 yy = 0; yy < bh && y + yy < h; yy++)
             for (s32 xx = 0; xx < bw && x + xx < w; xx++)

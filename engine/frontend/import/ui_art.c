@@ -99,7 +99,7 @@ static bool art_of(u32 id, bool have_ssb64, Art *art)
         *art = (Art){ ART_SSB64_HUD, (s32)(id - UI_IMG_SSB64_HUD(0)), 0 };
         return true;
     }
-    if (id >= UI_IMG_SSB64_PROFILE(0, 0) && id < UI_IMG_SSB64_PROFILE(4, 0)) {
+    if (id >= UI_IMG_SSB64_PROFILE(0, 0) && id < UI_IMG_SSB64_PROFILE(5, 0)) {
         if (!have_ssb64) return false;
         *art = (Art){ ART_SSB64_PROFILE, (s32)(id - UI_IMG_SSB64_PROFILE(0, 0)), 0 };
         return true;
@@ -366,6 +366,17 @@ static bool profile_page(int part, int f, RmImage *im)
     im->rgba = calloc(320u * 240u, 4);
     if (!im->rgba) return false;
     im->w = 320, im->h = 240;
+    if (part == 4) {   // one column of the name tag's outline, for the page to stretch out to the left
+        RmImage t;
+        memset(&t, 0, sizeof t);
+        const bool tag_tall = f == 7 || f == 10;
+        const u8 brown[4] = { 0x7D, 0x45, 0x07, 255 };
+        if (ssb64_sprite_load_lit(0x10u, tag_tall ? 0x28F0 : 0x1230, brown, NULL, &t) && t.w > 2)
+            for (int j = 0, y = tag_tall ? 44 : 45; j < t.h && y + j < 240; j++)
+                for (int i = 0; i < 320; i++) memcpy(&im->rgba[((size_t)(y + j) * 320u + (size_t)i) * 4], &t.rgba[((size_t)j * t.w + 2u) * 4], 4);
+        free(t.rgba);
+        return true;
+    }
     if (part > 0) {
         profile_put(im, 0x10u, kInput[part - 1], 0xE37D0C, 24, 199);
         profile_put(im, 0x10u, kMove[part - 1][f], 0xE37D0C, 24, 210);
@@ -407,7 +418,7 @@ static bool art_build(void *user, RmImage *im)
     case ART_SSB64_PORTRAIT: return ssb64_portrait_load(a->a, im);
     // ref: mnPlayersVSMakeWallpaper: llMNSelectCommonStoneBackgroundSprite (file 21), wrapped
     case ART_SSB64_CSS_BG: return ssb64_sprite_load(llMNSelectCommonFileID, llMNSelectCommonStoneBackgroundSprite, im);
-    case ART_SSB64_PROFILE: return a->a >= 0 && a->a < 48 && profile_page(a->a / 12, a->a % 12, im);
+    case ART_SSB64_PROFILE: return a->a >= 0 && a->a < 60 && profile_page(a->a / 12, a->a % 12, im);
     case ART_ULT_ICON: case ART_ULT_PORTRAIT: case ART_ULT_STOCK: case ART_ULT_RENDER: {
         // (the game's data must be open: ult_open)
         static const s32 kChara[] = { ULT_ART_CSS_ICON, ULT_ART_CSS_RENDER, ULT_ART_STOCK, ULT_ART_RENDER };

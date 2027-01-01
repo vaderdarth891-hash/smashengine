@@ -14829,8 +14829,7 @@ static void data_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, 
     mesh_mat_lookat(view, (Vec3){ 0, 0, 3000 }, (Vec3){ 700, 370, 0 }, (Vec3){ 0, 1, 0 });
     mesh_mat_mul(v.view_proj, proj, view);
     memcpy(v.view, view, sizeof view);
-    light_view(&v, 10.0F, 10.0F);
-    preview_lift(MGAME_SSB64, &v);
+    light_view(&v, 45.0F, 10.0F);
     v.tint[0] = v.tint[1] = v.tint[2] = 1.0F;
     mesh_viewport(px, py, pw, ph, true);
 

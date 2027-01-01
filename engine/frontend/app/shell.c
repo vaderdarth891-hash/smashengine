@@ -1903,7 +1903,7 @@ static ShellAction characters_page(Shell *sh, UiDrawList *dl)
     if (sh->nav_dx) who = (who + 12 + (sh->nav_dx > 0 ? 1 : -1)) % 12;
     // the original's 320x240 screen at 3/4 size, centred: x = 40 + 0.75 px, y = 0.75 px
     uidl_rect(dl, 0.0F, 0.0F, UI_SPACE_W, UI_SPACE_H, 0xFF000000u);
-    uidl_image(dl, 18.0F, 0.0F, 100.0F, 100.0F, UI_IMG_SERIES(MGAME_SSB64, who), 0xFF30343Cu, UI_IMGF_CONTAIN);   // the series emblem
+    uidl_image(dl, 13.0F, -10.0F, 126.0F, 126.0F, UI_IMG_SERIES(MGAME_SSB64, who), 0xFF30343Cu, UI_IMGF_CONTAIN);   // the series emblem
     uidl_image(dl, 40.0F, 0.0F, 240.0F, 180.0F, UI_IMG_SSB64_PROFILE(0, who), 0xFFFFFFFFu, 0);
     const u32 move = (u32)g_ssb64_data_move;
     uidl_image(dl, 40.0F, 0.0F, 240.0F, 180.0F, UI_IMG_SSB64_PROFILE(1 + move, who), 0xFFFFFFFFu, 0);

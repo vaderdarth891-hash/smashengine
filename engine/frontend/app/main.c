@@ -4272,7 +4272,7 @@ static struct { bool on, results, won; int step; } s_ladder;
 // times over, 18 in all, three out at once. Kirby Team: 8 in all, two at once, hats in a fixed order and a random last
 // one; pink, or yellow against a pink Kirby. Each defeated one is replaced; an enemy port holds 2 stocks while more wait.
 #define TEAM_MAX 18
-static struct { bool set; int total, out, next, pool, stocks[SM_MAX_PORTS], color[TEAM_MAX], hat[TEAM_MAX], give[SM_MAX_PORTS]; } s_team;
+static struct { bool set; int total, out, next, pool, stocks[SM_MAX_PORTS], color[TEAM_MAX], hat[TEAM_MAX], give[SM_MAX_PORTS], wear[SM_MAX_PORTS]; } s_team;
 
 // The fight's team size (0: not a team fight).
 static int ladder_team(void)
@@ -4328,6 +4328,8 @@ static void team_frame(App *a)
         // the hat goes on the first Kirby at once, on a replacement when it comes back
         if (s_team.give[i] > 0 && e) ssb64_kirby_give_copy(e, s_team.give[i] - 1), s_team.give[i] = 0;
         else if (s_team.give[i] < 0 && back) ssb64_kirby_give_copy(e, -s_team.give[i] - 1), s_team.give[i] = 0;
+        // the next one's colour goes on once the defeated one is gone (it keeps its own while it flies off)
+        if (s_team.wear[i] && back) d->slot[i].costume = s_team.wear[i] - 1, s_team.wear[i] = 0;
         if (w->rules.stocks[i] >= s_team.stocks[i]) continue;
         for (int k = 0; k < ladder_yoshi_count; k++)   // the defeated one's icon goes
             if (ladder_yoshi_icon[k] == d->slot[i].costume) {
@@ -4335,7 +4337,7 @@ static void team_frame(App *a)
                 break;
             }
         if (s_team.pool > 0 && w->rules.stocks[i] > 0) {   // the next one comes in on this port
-            d->slot[i].costume = s_team.color[s_team.next];
+            s_team.wear[i] = s_team.color[s_team.next] + 1;
             s_team.give[i] = -(s_team.hat[s_team.next] + 1);
             s_team.next++, s_team.pool--;
             if (s_team.pool > 0) w->rules.stocks[i] = 2;

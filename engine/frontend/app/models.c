@@ -8409,6 +8409,13 @@ static void ssb64_draw_entity(Models *m, const World *w, const MatchDesc *d, con
     }
     fskin_recolor(m, &fe->sk);
     fighter_overlay(m, w, i);   // its colour animation: the helpless fall's and the damage flashes (ssb64_vfx.c v_overlay)
+    // 1P's Yoshi Team: an enemy in the player's own colour is drawn a shade darker (ref: decomp sc1pgame.c `shade`)
+    const Entity *p1 = player_active_c(w, 0);
+    const CharData *c1 = p1 ? world_char(w, p1->fighter.chr) : NULL;
+    if (port > 0 && (sm_port_loadout(w, port) & 0xF0) == 0xE0 && c1 && c1->kind == 6 && d->slot[port].costume == d->slot[0].costume) {
+        const MeshOverlay dark = { .col = { 0.0F, 0.0F, 0.0F, 0.35F } };
+        mesh_set_overlay(&dark);
+    }
     if (deadup && e->sm.id == SSB64_ST_DEADUPSTAR && kph == 1) {
         // the star KO's flight fades it toward the stage's fog colour (ftCommonDeadUpStarProcUpdate: colanim.color1, alpha
         // 128 - wait * 128 / FTCOMMON_DEADUP_WAIT)

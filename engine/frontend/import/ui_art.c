@@ -49,7 +49,7 @@ typedef enum ArtKind {
     ART_BRAWL_BOSS,               // a: -1 the bar (b its piece), else the boss kind (b the hit's frame) (UI_IMG_BRAWL_BOSS_*)
 } ArtKind;
 typedef struct Art { ArtKind kind; s32 a, b; } Art;
-static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile3",
+static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile4",
                                           "icon", "portrait", "render", "stock", "chara_0", "chara_1", "chara_2", "chara_3",
                                           "stage", "stage_thumb", "countdown", "hud", "zako", "event", "tag", "series", "boss" };
 
@@ -99,7 +99,7 @@ static bool art_of(u32 id, bool have_ssb64, Art *art)
         *art = (Art){ ART_SSB64_HUD, (s32)(id - UI_IMG_SSB64_HUD(0)), 0 };
         return true;
     }
-    if (id >= UI_IMG_SSB64_PROFILE(0, 0) && id < UI_IMG_SSB64_PROFILE(3, 0)) {
+    if (id >= UI_IMG_SSB64_PROFILE(0, 0) && id < UI_IMG_SSB64_PROFILE(6, 3)) {
         if (!have_ssb64) return false;
         *art = (Art){ ART_SSB64_PROFILE, (s32)(id - UI_IMG_SSB64_PROFILE(0, 0)), 0 };
         return true;
@@ -356,16 +356,23 @@ static bool art_build(void *user, RmImage *im)
     case ART_SSB64_CSS_BG: return ssb64_sprite_load(llMNSelectCommonFileID, llMNSelectCommonStoneBackgroundSprite, im);
     case ART_SSB64_PROFILE: {
         // ref: src/mn/mndata/mncharacters.c; file 16's sprites (names, bios, works), drawn white and tinted by the page
-        static const u32 kOff[36] = {
+        static const u32 kOff[75] = {
             0x2F98, 0x33A0, 0x4290, 0x4910, 0x4F78, 0x5398, 0x58F8, 0x6828, 0x6E48, 0x7628, 0x82E0, 0x8828,
             0xACA8, 0xD128, 0xF5A8, 0x11A28, 0x13EA8, 0x16328, 0x187A8, 0x1AC28, 0x1D0A8, 0x1F528, 0x219A8, 0x23E28,
-            0x25AB8, 0x26518, 0x26F78, 0x279D8, 0x28438, 0x28E98, 0x298F8, 0x2A358, 0x2ADB8, 0x2B818, 0x2C278, 0x2CCD8 };
+            0x25AB8, 0x26518, 0x26F78, 0x279D8, 0x28438, 0x28E98, 0x298F8, 0x2A358, 0x2ADB8, 0x2B818, 0x2C278, 0x2CCD8,
+            // the specials' names: Up, neutral, Down (Luigi's first two are Mario's)
+            0x2D088, 0x2D1C8, 0x2D308, 0x2D448, 0x2D088, 0x2D588, 0x2D6C8, 0x2D808, 0x2D948, 0x2DA88, 0x2DBC8, 0x2DD08,
+            0x2DE48, 0x2DF88, 0x2E0C8, 0x2E208, 0x2DE48, 0x2E348, 0x2E488, 0x2E5C8, 0x2E740, 0x2E888, 0x2E9C8, 0x2EB08,
+            0x2EC48, 0x2ED88, 0x2EEC8, 0x2F008, 0x2F148, 0x2F288, 0x2F3C8, 0x2F508, 0x2F648, 0x2F788, 0x2F8C8, 0x2FA08,
+            // their inputs
+            0x2CDA8, 0x2CE78, 0x2CF48 };
         static const u8 kWhite[4] = { 255, 255, 255, 255 };
-        if (a->a < 0 || a->a >= 36) return false;
+        if (a->a < 0 || a->a >= 75) return false;
         // one canvas per kind (the largest of its 12), so every fighter's text is drawn at the same scale
         const int part = a->a / 12;
         u32 cw = 0, ch = 0;
-        for (int k = part * 12; k < part * 12 + 12; k++) {
+        const int first = a->a < 36 ? part * 12 : a->a < 72 ? 36 : 72, count = a->a < 36 ? 12 : a->a < 72 ? 36 : 3;
+        for (int k = first; k < first + count; k++) {
             RmImage t;
             memset(&t, 0, sizeof t);
             if (ssb64_sprite_load_lit(0x10u, kOff[k], kWhite, NULL, &t)) {

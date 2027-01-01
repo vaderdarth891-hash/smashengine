@@ -97,7 +97,8 @@ typedef enum UiCmdKind {
 // A fighter's series emblem (the character select's player boxes, FRONTEND §3.13 "Series emblems"), by ManifestGame and the session's
 // fighter kind (< 0x200) in that game: the game's own mark (SSB64 FTSprites.emblem, Melee IfAll DmgMrk, Brawl InfMark, Smash 4 mark_60,
 // Ultimate series_1) as a white shape with its coverage in alpha (tint it), through the import cache (ui_art.c ART_SERIES).
-// SSB64's DATA > CHARACTERS pictures (ui_art.c ART_SSB64_PROFILE): part 0 name, 1 bio, 2 works; fighter 0..11
+// SSB64's DATA > CHARACTERS pictures (ui_art.c ART_SSB64_PROFILE): part 0 name, 1 bio, 2 works, 3..5 the Up / neutral / Down special's name; fighter 0..11
+// (part 6: the three specials' inputs, "fighter" 0 Up, 1 neutral, 2 Down)
 #define UI_IMG_SSB64_PROFILE(part, fighter) (0x27000u + (u32)(part) * 12u + (u32)(fighter))
 #define UI_IMG_SERIES(game, kind) (0x26000u + (u32)(game) * 0x200u + ((u32)(kind) & 0x1FFu))
 // The app's own pictures from this machine's files, for a local surface (the Rhythm Game's song select: its tracks' covers, n the track;

@@ -338,6 +338,20 @@ static Vec3 start_at(Sim *s, const SimSlot *slots, s32 n, s32 i, GameId view)
     }
     GameId was = sim_view_as(w, view);
     Vec3 p = stage_point(world_stage(w), SM_POINT_SPAWN, index, false);
+    // 1P's fights with allies (the player's loadout 0xC0): the starting places in the original's order, left to right.
+    // Mario Bros (ports: you, Mario, Luigi, ally): ally, you, Mario, Luigi. Giant DK (you, GDK, two allies): you, the
+    // allies, GDK.
+    if (n == 4 && (s->loadout[0] & 0xF0) == 0xC0) {
+        static const u8 kMario[4] = { 1, 2, 3, 0 }, kKong[4] = { 0, 3, 1, 2 };   // a port's place from the left
+        const u8 want = ((s->loadout[1] & 0xF0) == 0xB0 ? kMario : kKong)[slots[i].port & 3];
+        f32 x[4];
+        for (s32 k = 0; k < 4; k++) x[k] = stage_point(world_stage(w), SM_POINT_SPAWN, k, false).x;
+        for (s32 k = 0; k < 4; k++) {
+            s32 left = 0;
+            for (s32 j = 0; j < 4; j++) left += x[j] < x[k] || (x[j] == x[k] && j < k);
+            if (left == want) p = stage_point(world_stage(w), SM_POINT_SPAWN, k, false);
+        }
+    }
     sim_view_as(w, was);
     return p;
 }

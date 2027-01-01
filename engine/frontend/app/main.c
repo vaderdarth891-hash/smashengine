@@ -4416,7 +4416,7 @@ static bool ladder_start(App *a, char *err, size_t errlen)
         const char *id = ladder_id(&a->content, kind);
         snprintf(a->pl_fighter[i], sizeof a->pl_fighter[i], "%s", id ? id : "");
         a->pl_hybrid[i][0] = 0;
-        a->pl_costume[i] = i == 0 ? 0 : (kind == ladder_pick ? i : (i - 1) % 4);
+        a->pl_costume[i] = i == 0 ? 0 : (kind == ladder_pick ? 1 : 0);
         if (i > f->n) a->pl_costume[i] = f->n > 1 && kind == 4 ? 1 : 0;   // (an ally; Luigi beside the Mario Bros. changes)
         if (i == 1 && f->n == 1 && kind == 2) a->pl_costume[i] = 0;       // (Giant DK is his own fighter: never recoloured)
         ok = id != NULL;

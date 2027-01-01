@@ -212,12 +212,15 @@ static s32 decode_part(Gbi *g, const GbiMem *gm, const PartSrc *ps, s32 j, s32 c
         const PartSrc a = { rd32(gm, ps->acc + 4), rd32(gm, ps->acc + 8), rd32(gm, ps->acc + 12), false, 0 };
         if (a.dl) {
             const GbiState keep = g->s;
+            GbiVtx keep_v[GBI_VTX_MAX];
+            memcpy(keep_v, g->v, sizeof keep_v);
             GbiMObj am[GBI_MOBJ_MAX];
             const s32 na = build_mobjs(gm, &a, costume, -1, 0, -1, 0, am);
             gbi_set_mobjs(g, am, na);
             g->dirty = true;
             gbi_run(g, a.dl, (u8)j);
             g->s = keep;
+            memcpy(g->v, keep_v, sizeof g->v);
         }
     }
     rm_part_end(g->out, part);
@@ -396,6 +399,7 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
     // Env = the stage's light colour (ref: mpCollisionSetLightColorGetAlpha; white unless a stage or
     // colour animation tints it); the fighters' second combiner cycle multiplies by it.
     memset(g.s.env, 0xFF, 4);
+    GbiVtx skel_vtx[4][GBI_VTX_MAX] = { 0 };
     for (int i = 0; SSB64_JOINT_COMMON + i < SSB64_JOINTS; i++) {
         const u8 *desc = gbi_ptr(&gm, dobjdesc + (u32)i * DObjDesc_SIZE, DObjDesc_SIZE);
         if (!desc || DObjDesc_id(desc) == DOBJ_ARRAY_MAX) break;
@@ -424,6 +428,11 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
         if (nmp > SSB64_MODELPART_IDS) nmp = SSB64_MODELPART_IDS;
         GbiState after = g.s;
         bool have_after = false;
+        // A joint's lists borrow vertices their parent's left in the buffer (the stitched elbows, waists and hands), so
+        // every version starts from the same buffer, and the next joint gets the one the default part leaves.
+        GbiVtx v0[GBI_VTX_MAX], vafter[GBI_VTX_MAX];
+        memcpy(v0, g.v, sizeof v0);
+        memcpy(vafter, g.v, sizeof vafter);
         for (s32 mp = 0; mp < nmp; mp++) {
             PartSrc ps = base;
             if (mpd) {
@@ -441,21 +450,23 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
                     for (s32 b = 0; b < SSB64_TEXPART_IDS; b++) {
                         if (!pair_used[a][b]) continue;
                         g.s = st0;
+                        memcpy(g.v, v0, sizeof g.v);
                         g.nmobj = nmo0;
                         memcpy(g.mobj, mo0, sizeof g.mobj);
                         s32 part = decode_part(&g, &gm, &ps, j, costume, tex_mobj[j], a, tex_mobj2[j], b);
                         m->pair_part[a][b] = (s16)part;
-                        if (a == 0 && b == 0) { m->part[j][0][0] = (s16)part; after = g.s; have_after = true; }
+                        if (a == 0 && b == 0) { m->part[j][0][0] = (s16)part; after = g.s; have_after = true; memcpy(vafter, g.v, sizeof vafter); }
                     }
                 continue;
             }
             for (s32 tx = 0; tx < ntex; tx++) {
                 if (tex_mobj[j] >= 0 && !(joint_tex[j] >> tx & 1u)) continue;
                 g.s = st0;
+                memcpy(g.v, v0, sizeof g.v);
                 g.nmobj = nmo0;
                 memcpy(g.mobj, mo0, sizeof g.mobj);
                 m->part[j][mp][tx] = (s16)decode_part(&g, &gm, &ps, j, costume, tex_mobj[j], tx, tex_mobj2[j], 0);
-                if (mp == 0 && tx == 0) { after = g.s; have_after = true; }
+                if (mp == 0 && tx == 0) { after = g.s; have_after = true; memcpy(vafter, g.v, sizeof vafter); }
             }
         }
         if (skel_v) {
@@ -471,10 +482,13 @@ static bool ssb64_fighter_model_load_src(SSB64FighterModel *m, const SSB64Fighte
                 g.s = st0;
                 g.nmobj = nmo0;
                 memcpy(g.mobj, mo0, sizeof g.mobj);
+                memcpy(g.v, skel_vtx[id], sizeof g.v);   // each skeleton stitches to itself
                 m->skel_part[id][j] = (s16)decode_part(&g, &gm, &sp, j, costume, -1, 0, -1, 0);
+                memcpy(skel_vtx[id], g.v, sizeof g.v);
             }
         }
         if (have_after) g.s = after; // continue with the state the default part leaves
+        memcpy(g.v, vafter, sizeof g.v);
         if (two_sided) g.s.geom |= 0x400u;
     }
     free_mem(&gm);

@@ -21,7 +21,7 @@ public class GameActivity extends SDLActivity {
         try {
             File lib = new File(getFilesDir(), "library.txt"), stamp = new File(getFilesDir(), "baked-order.txt");
             if (!lib.exists()) return;
-            byte[] now = Files.readAllBytes(lib.toPath());
+            byte[] now = (new String(Files.readAllBytes(lib.toPath()), "ISO-8859-1") + new File(getPackageCodePath()).lastModified()).getBytes("ISO-8859-1");
             if (stamp.exists() && java.util.Arrays.equals(now, Files.readAllBytes(stamp.toPath()))) return;
             Files.write(stamp.toPath(), now);
             startActivity(new Intent(this, BakeActivity.class));

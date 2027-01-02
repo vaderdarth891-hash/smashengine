@@ -564,7 +564,7 @@ static const char *kGLSL =
     "        v_en = normalize(mat3(u_view) * wn);\n"   // (the normal layer: mesh_set_capture)
     // the albedo: white, but for the light colours a material sets (N64 lit draws: Yoshi's red feet, Link's green, DK's brown):
     // the same average light as the game's shade, over a white material's, so a white material stays 1
-    "        if (u_cap == 1) v_shade = vec4(clamp((ac * u_ambient + dc * 0.5 * u_light_col) / max(u_ambient + 0.5 * u_light_col, vec3(1e-4)), 0.0, 1.0), a_col.a);\n"
+    "        if (u_cap == 1) v_shade = vec4(clamp((u_dcol.a > 0.0 ? ac + dc * 0.5 : u_ambient + 0.5 * u_light_col) / max(u_ambient + 0.5 * u_light_col, vec3(1e-4)), 0.0, 1.0), a_col.a);\n"
     "        if ((u_flags & 512) != 0) {\n" // RM_TEXGEN: spherical environment map from the eye-space normal
     "            vec3 en = normalize(mat3(u_view) * wn);\n"
     "            v_uv0 = en.xy * vec2(0.5, -0.5) + 0.5;\n"

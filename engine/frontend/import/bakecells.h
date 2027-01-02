@@ -22,7 +22,7 @@
 
 #include "bakeport.h"
 
-#define BAKECELLS_VERSION 19u                  // bump whenever the composite's pixels change (bakedart.c's shaders) or the meta does (18: feet_x)
+#define BAKECELLS_VERSION 20u                  // bump whenever the composite's pixels change (bakedart.c's shaders) or the meta does (18: feet_x)
 #define BAKECELLS_PER_SLOT 3                  // pictures kept per costume and kind (a theme switch back stays instant)
 #define BAKECELLS_MAX ((size_t)80 << 20)      // compressed bytes in all
 

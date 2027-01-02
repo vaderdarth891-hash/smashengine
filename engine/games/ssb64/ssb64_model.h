@@ -50,7 +50,9 @@ enum { SSB64_DEMO_WAIT, SSB64_DEMO_WIN1, SSB64_DEMO_WIN2, SSB64_DEMO_WIN3, SSB64
 // A cosmetic motion-script event that changes what a joint draws.
 enum { SSB64_PEV_MODELPART, SSB64_PEV_RESET, SSB64_PEV_HIDE, SSB64_PEV_TEXPART };
 typedef struct SSB64PartEvent { u16 frame; u8 kind; s8 a, b; } SSB64PartEvent;
-typedef struct SSB64PartTimeline { const SSB64PartEvent *ev; u16 n, _pad; } SSB64PartTimeline;
+// A motion script's MakeEffect command (ops 38 / 39, its four words) and the frame it runs on.
+typedef struct SSB64FxEvent { u16 frame; u32 w[4]; } SSB64FxEvent;
+typedef struct SSB64PartTimeline { const SSB64PartEvent *ev; u16 n, nfx; const SSB64FxEvent *fx; } SSB64PartTimeline;
 
 // What each joint shows now: model part id (-1 hidden) and each texture part's texture id.
 typedef struct SSB64PartState { s8 mp[SSB64_JOINTS]; s8 tex[SSB64_TEXPARTS]; } SSB64PartState;

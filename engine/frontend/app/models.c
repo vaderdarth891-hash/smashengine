@@ -74,6 +74,7 @@ static bool s_ult_hdr_fighters;   // $SM_HDR_FIGHTERS=1: the fighters keep colou
 #include "rm_png.h"
 #include "ssb64_anim.h"
 #include "ssb64_game.h"
+#include "vicfx.h"
 #include "ssb64_model.h"
 #include "ssb64_item.h"
 #include "ssb64_weapon.h"
@@ -14842,6 +14843,48 @@ static const DataStep kDataJab[12][8] = {
 static const DataStep kDataKirbyHop[8] = { { "JumpAerialF1", 666 }, { NULL, 30 } };
 static const DataStep kDataPurinHop[8] = { { "JumpAerialF1", 666 }, { NULL, 30 } };
 
+// That page's effects: the ones the shown motion's own script makes (the original runs nothing else there), played by the
+// victory screen's SSB64 effect backend on the posed body. `motion` -1: none starting, what is live plays on.
+static void data_effects(s32 kind, s32 motion, const SSB64PartTimeline *tl, f32 frame, const Mat43 *world, u32 nworld, u32 now,
+                         bool fresh, const f32 *view, const f32 *proj, u32 w, u32 h)
+{
+    static struct { void *self; s32 kind, motion; f32 frame; u32 last; } fx = { .kind = -1, .motion = -1 };
+    const VicFxBackend *b = &kVicFxSsb64;
+    if (fx.kind != kind) {
+        if (fx.self) b->destroy(fx.self);
+        fx.self = b->create(kind, 0);
+        fx.kind = kind, fx.motion = -1, fx.last = now;
+    }
+    if (!fx.self) return;
+    if (fresh || now < fx.last) b->reset(fx.self), fx.motion = -1, fx.last = now;
+    if (motion != fx.motion) b->change(fx.self), fx.motion = motion, fx.frame = -1.0F;   // (ftMainSetStatus)
+    if (world) {
+        VicFxPose p;
+        memset(&p, 0, sizeof p);
+        p.kind = kind;
+        p.skel.w43 = world, p.skel.nworld = nworld;   // (yaw 0: the original spawns in the world, as the body turns)
+        b->pose(fx.self, &p);
+        for (u16 i = 0; tl && i < tl->nfx; i++) {
+            if ((f32)tl->fx[i].frame <= fx.frame || (f32)tl->fx[i].frame > frame) continue;
+            VicFxEv ev;
+            memset(&ev, 0, sizeof ev);
+            ev.kind = VICFX_EFFECT;
+            memcpy(ev.raw, tl->fx[i].w, sizeof tl->fx[i].w);
+            ev.nraw = 4;
+            b->fire(fx.self, &ev);
+        }
+        fx.frame = frame;
+    }
+    VicFxCam cam;
+    memset(&cam, 0, sizeof cam);
+    memcpy(cam.view, view, sizeof cam.view);
+    memcpy(cam.proj, proj, sizeof cam.proj);
+    cam.w = w, cam.h = h;
+    for (u32 k = 0; k < 6 && fx.last < now; k++, fx.last++) b->step(fx.self, &cam);
+    fx.last = now;
+    b->draw(fx.self, &cam);
+}
+
 static void data_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, u32 fb_h)
 {
     const s32 kind = (s32)(c->arg[0] & 0xFF);
@@ -14860,6 +14903,7 @@ static void data_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, 
         st.kind = kind, st.next = 0;
         for (s32 k = 0; k < 10; k++) st.recent[k] = -1;
     }
+    const bool fresh = pick;   // (the page turned: the last fighter's effects go)
     st.last = now;
     pick = pick || now - st.start >= st.len;
 
@@ -14927,6 +14971,7 @@ static void data_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, 
     const Vec3 rot = { 0.0F, fmodf((f32)c->arg[1] * 0.5F, 360.0F) * DEG, 0.0F };
     if (!clip[i]) {
         draw_fighter_at(m, e, SSB64_DEMO_WAIT, t, pos, rot.y, ssb64_demo_scale(kind), &v);
+        data_effects(kind, -1, NULL, 0.0F, NULL, 0, now, fresh, view, proj, (u32)(2 * hw), (u32)(2 * hh));
         return;
     }
     Mat43 world[SSB64_JOINTS], pal[SSB64_PALETTE];
@@ -14941,6 +14986,7 @@ static void data_scene(Models *m, const UiCmd *c, const f32 xform[4], u32 fb_w, 
     fskin_recolor(m, &e->sk);
     mesh_draw(e->gpu, parts, count, pal, SSB64_PALETTE, &v);
     m->stats.draws++;
+    data_effects(kind, motion[i], &e->m.timeline[motion[i]], t, world, SSB64_JOINTS, now, fresh, view, proj, (u32)(2 * hw), (u32)(2 * hh));
 }
 
 static const Clip *melee_own_motion(Models *m, MeleeFighterEntry *e, const char *name, s32 *action, char *err, size_t errlen)

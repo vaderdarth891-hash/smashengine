@@ -107,7 +107,9 @@ static bool part_event(u32 w, f32 frame, SSB64PartEvent *out)
 // is not followed). ref: src/ft/ftmain.c:ftMainParseMotionEvent.
 static SSB64PartTimeline scan_script(const GbiMem *gm, u32 entry)
 {
-    SSB64PartTimeline tl = { NULL, 0, 0 };
+    SSB64PartTimeline tl = { NULL, 0, 0, NULL };
+    SSB64FxEvent fx[TIMELINE_EVENTS];
+    u32 nfx = 0;
     SSB64PartEvent ev[TIMELINE_EVENTS];
     u32 n = 0, stack[8], loop_pc[4];
     s32 sp = 0, lp = 0, loop_n[4];
@@ -140,6 +142,13 @@ static SSB64PartTimeline scan_script(const GbiMem *gm, u32 entry)
         case EV_SETMODELPART: case EV_RESETMODELPART: case EV_HIDEMODELPART: case EV_SETTEXTUREPART:
             part_event(w, frame, &ev[n++]);
             break;
+        case 38: case 39:
+            if (nfx < TIMELINE_EVENTS) {
+                fx[nfx].frame = (u16)frame;
+                for (u32 k = 0; k < 4; k++) fx[nfx].w[k] = rd32(gm, pc + 4 * k);
+                nfx++;
+            }
+            break;
         default: break;
         }
         pc = next;
@@ -149,6 +158,10 @@ static SSB64PartTimeline scan_script(const GbiMem *gm, u32 entry)
         memcpy(e, ev, sizeof *e * n);
         tl.ev = e;
         tl.n = (u16)n;
+    }
+    if (nfx) {
+        SSB64FxEvent *e = malloc(sizeof *e * nfx);
+        if (e) memcpy(e, fx, sizeof *e * nfx), tl.fx = e, tl.nfx = (u16)nfx;
     }
     return tl;
 }
@@ -503,8 +516,8 @@ void ssb64_fighter_model_free(SSB64FighterModel *m)
     for (int i = 0; i < SSB64_DEMO_MOTIONS; i++) clip_free(m->demo[i]);
     for (s32 i = 0; i < m->nmotions; i++) {
         bool dup = false;
-        for (s32 k = 0; k < i && !dup; k++) dup = m->timeline[k].ev == m->timeline[i].ev;
-        if (!dup) free((void *)m->timeline[i].ev);
+        for (s32 k = 0; k < i && !dup; k++) dup = m->timeline[k].ev == m->timeline[i].ev && m->timeline[k].fx == m->timeline[i].fx;
+        if (!dup) free((void *)m->timeline[i].ev), free((void *)m->timeline[i].fx);
     }
     free(m->timeline);
     for (s32 i = 0; m->mclip && i < m->nmotions; i++) clip_free((Clip *)m->mclip[i]);

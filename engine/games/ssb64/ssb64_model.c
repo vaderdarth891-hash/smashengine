@@ -1338,6 +1338,7 @@ bool ssb64_hud_piece_load(s32 piece, RmImage *out)
         const s32 k = piece - SSB64_HUD_EMBLEM;
         colour = k & 7, kind = (k >> 3) & 15, gkind = k >> 7;
         if (kind == 15) kind = 0, metal = true;   // Metal Mario's emblem
+        if (kind == 14) kind = 0, ssb64_poly_main(0, &poly_file, &poly_off);   // the Fighting Polygons': the Smash logo
         if (colour > 4 || gkind >= SM_ARRAY_COUNT(kGroundFiles) || !kGroundFiles[gkind].file_id) return false;
     } else if (piece >= SSB64_HUD_STOCK) {
         kind = (piece - SSB64_HUD_STOCK) >> 4, costume = (piece - SSB64_HUD_STOCK) & 15;
@@ -1350,6 +1351,25 @@ bool ssb64_hud_piece_load(s32 piece, RmImage *out)
     if (kind >= SM_ARRAY_COUNT(kSSB64Chars) || !kSSB64Chars[kind].main_file) return false;
     // ref: src/ft/fttypes.h FTSprites { stock_sprite, stock_luts, emblem }, FTAttributes.sprites
     ssb64_rom_reset_arena();
+    if (poly_file && gkind < 0) {   // a polygon has no stock icon of its own: the one the 1P game draws (file FTStocksZako)
+        const vaddr32 f = ssb64_file_load(llFTStocksZakoFileID);
+        const u32 size = ssb64_file_size(llFTStocksZakoFileID);
+        GbiMem zm;
+        take_mem(&zm);
+        bool drawn = false;
+        for (u32 o = 0; f && o + sprite_SIZE <= size && !drawn; o += 4) {   // (the file's one whole Sprite)
+            const u8 *sp = gbi_ptr(&zm, f + o, sprite_SIZE);
+            if (!sp) break;
+            const s32 w = sprite_width(sp), h = sprite_height(sp), nb = sprite_nbitmaps(sp);
+            const u32 bm = sprite_bitmap_v(sp);
+            if (w <= 0 || w > 64 || h <= 0 || h > 64 || nb <= 0 || nb > 64 || sprite_bmfmt(sp) > 4 || sprite_bmsiz(sp) > 3 || bm < f ||
+                bm >= f + size || sprite_scalex(sp) != 1.0F || sprite_scaley(sp) != 1.0F)
+                continue;
+            drawn = sprite_decode_lit(&zm, f + o, 0, NULL, NULL, false, out);
+        }
+        free_mem(&zm);
+        return drawn;
+    }
     vaddr32 attr_v = ssb64_file_load(poly_file ? poly_file : metal ? llMMarioMainFileID : kSSB64Chars[kind].main_file);
     vaddr32 gd_v = gkind >= 0 ? ssb64_file_load(kGroundFiles[gkind].file_id) : 0;
     GbiMem gm;

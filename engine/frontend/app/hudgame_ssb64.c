@@ -212,7 +212,7 @@ static void draw_panel(const HgState *g, const HudPlayer *p, const World *w, u32
 
     // the emblem
     if (own && p->stage_kind >= 0 && p->stage_kind < 32) {
-        const u32 id = UI_IMG_SSB64_HUD(SSB64_HUD_EMBLEM_ID(p->stage_kind, kind == 0 && costume == 15 ? 15 : kind, p->cpu ? 4 : p->port & 3));
+        const u32 id = UI_IMG_SSB64_HUD(SSB64_HUD_EMBLEM_ID(p->stage_kind, costume == 14 ? 14 : kind == 0 && costume == 15 ? 15 : kind, p->cpu ? 4 : p->port & 3));
         f32 ew, eh;
         if (size_of(m, id, &ew, &eh)) put(dl, m, c, id, (f32)(s32)(px - ew * 0.5F) + 3.0F, (f32)(s32)(py - eh * 0.5F) - 3.0F, 1.0F, 0xFFFFFFFFu);
     } else if (foreign) {

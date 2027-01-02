@@ -59,7 +59,7 @@ static const char *const kPieceName[] = { "render", "stock", "face", "cell", "re
 // The countdown sign's pieces' own revision (the same way): bump it when what a game's piece loader returns changes.
 #define COUNTDOWN_ART_REV 1u
 // SSB64's HUD pieces' own revision (the same way).
-#define SSB64_HUD_ART_REV 2u
+#define SSB64_HUD_ART_REV 3u
 // The Subspace enemy panel's pieces' (brawl_advinfo.h), the same way.
 #define ZAKO_ART_REV 1u
 // The Subspace bosses' gauge's (the same way).

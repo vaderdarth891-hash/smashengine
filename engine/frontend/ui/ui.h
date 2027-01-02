@@ -30,7 +30,7 @@ enum { CSS_SELECT, CSS_READY, CSS_START };
 // xgame.ledge_trump, xgame.size, xgame.grab_priority.
 enum { CSS_XG_HITLAG, CSS_XG_LEDGE_TRUMP, CSS_XG_SIZE, CSS_XG_GRAB_PRIORITY, CSS_XG_RULES };
 // The stock count's range on the rules bar (MenuState.stocks, MatchDesc.stocks).
-enum { CSS_STOCKS_MIN = 1, CSS_STOCKS_MAX = 9 };
+enum { CSS_STOCKS_MIN = 1, CSS_STOCKS_MAX = 99 };
 // A CPU player's level (MenuState.cpu_level, MatchSlot.flags' top four bits): 1 (barely fights) to 9.
 enum { CSS_CPU_LEVEL_MIN = 1, CSS_CPU_LEVEL_MAX = 9, CSS_CPU_LEVEL_DEFAULT = 5 };
 

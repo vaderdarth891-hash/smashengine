@@ -1043,6 +1043,19 @@ static bool bake_one(Models *m, s32 game, const char *id, s32 kind, s32 costume,
     const bool ok = bake_one_in(m, game, id, kind, costume, spec, bp, why, whyn);
     s_wear_drawn = suitdraw_drawn_count() > s_wear_before;
     models_bake_wear(false);
+    // SSB64's Pikachu (9) and Jigglypuff (10) alts: the player's box is sized from the feet to the head's top, so take
+    // the plain body's top and head (the same camera), or a hat or bow shrinks the fighter
+    if (ok && game == MGAME_SSB64 && costume != 0 && (kind == 9 || kind == 10)) {
+        BakePortrait pl;
+        memset(&pl, 0, sizeof pl);
+        char w[256];
+        if (bake_one_in(m, game, id, kind, 0, spec, &pl, w, sizeof w)) {
+            bp->body[1] = pl.body[1], bp->head_method = pl.head_method;
+            memcpy(bp->head, pl.head, sizeof bp->head);
+        }
+        bakeport_free(&pl);
+        models_bake_wear(false);
+    }
     return ok;
 }
 

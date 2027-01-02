@@ -560,7 +560,7 @@ static const char *kGLSL =
     "        n = mix(n, n - 256.0, step(127.5, n)) / 127.0;\n"
     "        vec3 wn = normalize(vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n)) + vec3(1e-6));\n"
     "        vec3 dc = u_dcol.a > 0.0 ? u_dcol.rgb : vec3(1.0), ac = u_dcol.a > 0.0 ? u_amb.rgb : vec3(1.0);\n"
-    "        v_shade = vec4(clamp(ac * u_ambient + dc * u_light_col * lk_nl(dot(wn, u_light_dir)), 0.0, 1.0), a_col.a);\n"
+    "        v_shade = vec4(clamp(u_dcol.a > 0.0 ? ac + dc * lk_nl(dot(wn, u_light_dir)) : u_ambient + u_light_col * lk_nl(dot(wn, u_light_dir)), 0.0, 1.0), a_col.a);\n"
     "        v_en = normalize(mat3(u_view) * wn);\n"   // (the normal layer: mesh_set_capture)
     // the albedo: white, but for the light colours a material sets (N64 lit draws: Yoshi's red feet, Link's green, DK's brown):
     // the same average light as the game's shade, over a white material's, so a white material stays 1

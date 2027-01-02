@@ -680,6 +680,7 @@ static const struct { u32 file_id, offset; } kGroundFiles[] = {
     [SSB64_GR_YAMABUKI] = { llGRYamabukiMapFileID, llGRYamabukiMapMapHeader },
     [SSB64_GR_INISHIE] = { llGRInishieMapFileID, llGRInishieMapMapHeader },
     [SSB64_GR_METAL] = { llGRMetalMapFileID, llGRMetalMapMapHeader },   // Meta Crystal (no stage objects)
+    [SSB64_GR_ZAKO] = { llGRZakoMapFileID, llGRZakoMapMapHeader },       // Duel Zone
 };
 
 static bool sprite_decode_lut(const GbiMem *gm, u32 v, u32 lut_v, RmImage *out);

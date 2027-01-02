@@ -203,6 +203,7 @@
 #include "ladder.h"
 #include "ssb64_game.h"
 #include "ssb64_states.h"
+#include "ssb64_stage.h"
 #include "storage.h"
 #include "postfx.h"
 #include "perfgl.h"
@@ -4436,6 +4437,18 @@ static bool ladder_start(App *a, char *err, size_t errlen)
         a->cpu_level = ladder_level + (f->n > 1 && f->kind[0] == 8 && ladder_level < 9);   // (Kirby Team: more aggressive)
         a->stocks_arg = f->stocks;
         a->quick_stage_name = f->stage;
+        // Duel Zone missing from the stage list: say why (at the end of smash log), and play on Meta Crystal meanwhile
+        if (!strcmp(f->stage, "DUEL ZONE") && find_stage(&a->content, MGAME_SSB64, f->stage) < 0) {
+            Stage tmp;
+            char why[256] = "no error";
+            const int rc = ssb64_stage_load(&tmp, SSB64_GR_ZAKO, why, sizeof why);
+            if (rc == 0) ssb64_stage_free(&tmp);
+            int listed = -1;
+            for (s32 i = 0; i < a->content.nstages; i++)
+                if (a->content.stages[i].game == MGAME_SSB64 && a->content.stages[i].gkind == SSB64_GR_ZAKO) listed = a->content.stages[i].ok;
+            fprintf(stderr, "1P DUEL ZONE problem: load %d (%s), listed %d\n", rc, why, listed);
+            a->quick_stage_name = "META CRYSTAL";
+        }
         s_metal_mario = strcmp(f->stage, "META CRYSTAL") == 0;
         s_giant_dk = f->n == 1 && f->kind[0] == 2;
         static const u8 kDiff[9] = { 0, 0, 1, 1, 2, 3, 3, 4, 4 };   // CPU level -> the original's difficulty

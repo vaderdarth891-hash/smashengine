@@ -1593,7 +1593,7 @@ void css_step(MenuState *m, const SessionContent *c, const PadFrame *in, UiDrawL
         } else if (ui_hit(rules_rect(c), x, y) && (pr[p] & PAD_A)) {
             UiRect rr = rules_rect(c);
             s32 n = (s32)m->stocks + (x < rr.x + rr.w * 0.5F ? -1 : 1);
-            m->stocks = (u8)(n < CSS_STOCKS_MIN ? CSS_STOCKS_MIN : n > CSS_STOCKS_MAX ? CSS_STOCKS_MAX : n);
+            m->stocks = (u8)(n < CSS_STOCKS_MIN ? CSS_STOCKS_MAX : n > CSS_STOCKS_MAX ? CSS_STOCKS_MIN : n);
         } else if (xg >= 0 && (pr[p] & PAD_A)) {
             m->xg[xg] = (u8)((m->xg[xg] + 1u) % kXgOptions[xg]);
         } else if (cq >= 0) {

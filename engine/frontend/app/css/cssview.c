@@ -2791,8 +2791,8 @@ static void draw_bar(void)
         const f32 ch = fit_text(0.1F * h, 0.86F * w, cap);
         dr_text_c(cx, y + 0.1F * h, ch, fg(0.7F), cap);
         const f32 ah = fit_text(0.2F * h, 0.24F * w, "<");
-        dr_text_c(x + 0.13F * w, cy - 0.5F * ah, ah, fg(n > CSS_STOCKS_MIN ? 0.8F : 0.3F), "<");
-        dr_text_c(x + 0.87F * w, cy - 0.5F * ah, ah, fg(n < CSS_STOCKS_MAX ? 0.8F : 0.3F), ">");
+        dr_text_c(x + 0.13F * w, cy - 0.5F * ah, ah, fg(0.8F), "<");
+        dr_text_c(x + 0.87F * w, cy - 0.5F * ah, ah, fg(0.8F), ">");
     }
     // the banner: ready, or why it can't start
     bool mixed = css_mixed(m, c), ready = m->css_phase == CSS_READY || m->css_phase == CSS_START;

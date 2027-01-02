@@ -1537,7 +1537,7 @@ bool bakeport_key_source(u64 src, s32 game, s32 kind, s32 costume, const BakeSpe
     // 2: the demo motions' own eyes and model parts (their scripts' 40 / 43 commands), and the still's effects (app/vicfx.h)
     // 3: the still's frame stepped before it's drawn, as the match does (vicfx.c start_motion; every game with victory effects)
     // 4: the flat-shaded pieces' normals smoothed in the picture (portraitbake smooth_flat_normals: Pikachu's limbs)
-    if (game == 0) src = sm_cache_mix(src, 5u);   // 5: limb stitching and costume accessories
+    if (game == 0) src = sm_cache_mix(src, 6u);   // 5: limb stitching and costume accessories; 6: hats and bows outside the framing
     // Melee 1: the demo motions' own faces and model parts (their scripts' 1F / 28 commands), and the still's effects
     // (app/vicfx.h: what its victory motion's script has spawned by the still's frame)
     // 2: the still's frame stepped before it's drawn (vicfx.c start_motion)

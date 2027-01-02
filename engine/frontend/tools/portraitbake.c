@@ -1059,6 +1059,25 @@ static bool bake_one_in(Models *m, s32 game, const char *id, s32 kind, s32 costu
     pose.expr_frame = spec->face_frame;
     char err[256] = "";
     ModelsBake *b = NULL;
+    // SSB64's Pikachu (9) and Jigglypuff (10) alts wear a hat or bow: frame them by the plain body, so it doesn't shrink them
+    f32 bmn[3], bmx[3];
+    bool plain = false;
+    if (game == MGAME_SSB64 && costume != 0 && (kind == 9 || kind == 10)) {
+        ModelsBake *pb = NULL;
+        for (f32 tw = now_ms(); !pb && now_ms() - tw < 1500.0F;) {
+            pb = models_bake_begin(m, game, kind, 0, &pose, err, sizeof err);
+            if (!pb) SDL_Delay(2), pump(m);
+        }
+        if (pb) {
+            mesh_programs_pump(1e6);
+            Cap pc = { m, pb, NULL, 0, 0, NULL };
+            plain = fit_bounds(&pc, bmn, bmx);
+            if (pc.t) mesh_target_destroy(pc.t);
+            free(pc.px);
+            models_bake_end(pb);
+        }
+        err[0] = 0;
+    }
     // an asynchronous game's model imports first (Brawl, Smash 4, Ultimate: on the importer); SSB64's and Melee's load at once
     const f32 patience = game == MGAME_SSB64 || game == MGAME_MELEE ? 1500.0F : 30000.0F;
     for (f32 tw = now_ms(); !b && now_ms() - tw < patience;) {
@@ -1111,7 +1130,8 @@ static bool bake_one_in(Models *m, s32 game, const char *id, s32 kind, s32 costu
     // the depth range holds the objects too (the framing stays the body's): Zelda's Phantom stands 28 behind her, past a far
     // plane that hugs her alone (only its sword reached the picture)
     f32 dmn[3], dmx[3];
-    memcpy(dmn, mn, sizeof dmn), memcpy(dmx, mx, sizeof dmx);
+    memcpy(dmn, mn, sizeof dmn), memcpy(dmx, mx, sizeof dmx);   // (the depth range still holds the hat)
+    if (plain) memcpy(mn, bmn, sizeof mn), memcpy(mx, bmx, sizeof mx);
     if (s_vicfx && models_bake_props_count(m, b) > 0) {
         f32 pmn[3], pmx[3];
         if (fit_bounds(&c, pmn, pmx))

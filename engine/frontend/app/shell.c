@@ -1905,8 +1905,7 @@ static ShellAction characters_page(Shell *sh, UiDrawList *dl)
     uidl_rect(dl, -UI_SPACE_W, -UI_SPACE_H, 3.0F * UI_SPACE_W, 3.0F * UI_SPACE_H, 0xFF000000u);   // (past the 16:9 area: a wider screen's sides)
     const s32 page = dl->count;   // what follows is zoomed as one
     uidl_image(dl, 15.5F, -10.0F, 126.0F, 126.0F, UI_IMG_SERIES(MGAME_SSB64, who), 0xFF30343Cu, UI_IMGF_CONTAIN);   // the series emblem
-    uidl_image(dl, 40.0F, 0.0F, 240.0F, 180.0F, UI_IMG_SSB64_PROFILE(0, who), 0xFFFFFFFFu, 0);
-    uidl_image(dl, -150.0F, 0.0F, 197.5F, 180.0F, UI_IMG_SSB64_PROFILE(4, who), 0xFFFFFFFFu, 0);   // the outline, on to the screen's edge
+    uidl_image(dl, -147.5F, 0.0F, 427.5F, 180.0F, UI_IMG_SSB64_PROFILE(0, who), 0xFFFFFFFFu, 0);
     const u32 move = (u32)g_ssb64_data_move;
     if (move < 3u) uidl_image(dl, 40.0F, 0.0F, 240.0F, 180.0F, UI_IMG_SSB64_PROFILE(1 + move, who), 0xFFFFFFFFu, 0);
     // the fighter doing its specials, on the original's viewport (10..310 x 10..230)

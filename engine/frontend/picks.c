@@ -735,7 +735,7 @@ void session_content_apply_picks(SessionContent *c, const SessionPicks *p)
         if (n > first)   // governed: the stages the stage list stacks follow its picks (the stacks keep what they name), and a special event's own
             for (s32 i = 0; i < c->nstages; i++) {
                 const SessionStage *st = &c->stages[i];
-                if (st->game != g || !st->ok || (!stacked(p, g, st->gkind) && !session_stage_event_only(st))) continue;   // (and a special event's own stage)
+                if (st->game != g || !st->ok || (!stacked(p, g, st->gkind) && !session_stage_event_only(st) && !(g == MGAME_SSB64 && st->gkind == 14))) continue;   // (14: Duel Zone, for the 1P ladder)
                 bool dup = false;
                 for (s32 j = first; j < n; j++) dup |= out[j].gkind == st->gkind;
                 if (dup) continue;

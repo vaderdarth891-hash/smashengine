@@ -49,7 +49,7 @@ typedef enum ArtKind {
     ART_BRAWL_BOSS,               // a: -1 the bar (b its piece), else the boss kind (b the hit's frame) (UI_IMG_BRAWL_BOSS_*)
 } ArtKind;
 typedef struct Art { ArtKind kind; s32 a, b; } Art;
-static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile6",
+static const char *const kPieceName[] = { "render", "stock", "face", "cell", "render", "stock", "cell", "portrait", "css_bg", "profile7",
                                           "icon", "portrait", "render", "stock", "chara_0", "chara_1", "chara_2", "chara_3",
                                           "stage", "stage_thumb", "countdown", "hud", "zako", "event", "tag", "series", "boss" };
 
@@ -371,9 +371,9 @@ static bool profile_page(int part, int f, RmImage *im)
         memset(&t, 0, sizeof t);
         const bool tag_tall = f == 7 || f == 10;
         const u8 brown[4] = { 0x7D, 0x45, 0x07, 255 };
-        if (ssb64_sprite_load_lit(0x10u, tag_tall ? 0x28F0 : 0x1230, brown, NULL, &t) && t.w > 2)
+        if (ssb64_sprite_load_lit(0x10u, tag_tall ? 0x28F0 : 0x1230, brown, NULL, &t) && t.w > 12)
             for (int j = 0, y = tag_tall ? 44 : 45; j < t.h && y + j < 240; j++)
-                for (int i = 0; i < 320; i++) memcpy(&im->rgba[((size_t)(y + j) * 320u + (size_t)i) * 4], &t.rgba[((size_t)j * t.w + 2u) * 4], 4);
+                for (int i = 0; i < 320; i++) memcpy(&im->rgba[((size_t)(y + j) * 320u + (size_t)i) * 4], &t.rgba[((size_t)j * t.w + 12u) * 4], 4);
         free(t.rgba);
         return true;
     }
@@ -393,6 +393,13 @@ static bool profile_page(int part, int f, RmImage *im)
     profile_put(im, 0x10u, kStory[f], 0xFFFFFF, 126, 54);
     profile_put(im, 0x10u, 0x25058, 0xCFCFAE, 116, 173);    // the Works panel, the list
     profile_put(im, 0x10u, kWorks[f], 0xBCBFFF, 139, 180);
+    RmImage line;   // the outline's left tip, from the same column the page stretches, so the two join without a step
+    memset(&line, 0, sizeof line);
+    if (profile_page(4, f, &line))
+        for (int y = 0; y < 240; y++)
+            if (line.rgba[(size_t)y * 320u * 4 + 3])
+                for (int x = 10; x < 22; x++) memcpy(&im->rgba[((size_t)y * 320u + (size_t)x) * 4], &line.rgba[(size_t)y * 320u * 4], 4);
+    free(line.rgba);
     return true;
 }
 
